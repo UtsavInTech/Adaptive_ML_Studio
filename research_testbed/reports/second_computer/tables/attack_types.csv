@@ -1,0 +1,46 @@
+setting,method,tier,seed,label,attack,connections,flagged
+friday,incremental,small_sim,11,BENIGN,0,287544,303
+friday,incremental,small_sim,11,Botnet,1,736,0
+friday,incremental,small_sim,11,Botnet - Attempted,0,4067,99
+friday,incremental,small_sim,11,Portscan,1,159066,157123
+friday,incremental,small_sim,11,DDoS,1,95144,94799
+friday,joint,small_sim,11,BENIGN,0,287544,946
+friday,joint,small_sim,11,Botnet,1,736,529
+friday,joint,small_sim,11,Botnet - Attempted,0,4067,116
+friday,joint,small_sim,11,Portscan,1,159066,158641
+friday,joint,small_sim,11,DDoS,1,95144,94880
+friday,effort,small_sim,11,BENIGN,0,287544,720
+friday,effort,small_sim,11,Botnet,1,736,637
+friday,effort,small_sim,11,Botnet - Attempted,0,4067,96
+friday,effort,small_sim,11,Portscan,1,159066,158677
+friday,effort,small_sim,11,DDoS,1,95144,94816
+thursday,incremental,small_sim,11,BENIGN,0,287172,517
+thursday,incremental,small_sim,11,Web Attack - Brute Force - Attempted,0,1292,0
+thursday,incremental,small_sim,11,Web Attack - Brute Force,1,73,0
+thursday,incremental,small_sim,11,Web Attack - XSS - Attempted,0,655,0
+thursday,incremental,small_sim,11,Web Attack - XSS,1,18,0
+thursday,incremental,small_sim,11,Web Attack - SQL Injection - Attempted,0,5,0
+thursday,incremental,small_sim,11,Web Attack - SQL Injection,1,13,0
+thursday,incremental,small_sim,11,Infiltration - Portscan,1,71767,68307
+thursday,incremental,small_sim,11,Infiltration - Attempted,0,45,0
+thursday,incremental,small_sim,11,Infiltration,1,36,3
+thursday,joint,small_sim,11,BENIGN,0,287172,598
+thursday,joint,small_sim,11,Web Attack - Brute Force - Attempted,0,1292,0
+thursday,joint,small_sim,11,Web Attack - Brute Force,1,73,0
+thursday,joint,small_sim,11,Web Attack - XSS - Attempted,0,655,0
+thursday,joint,small_sim,11,Web Attack - XSS,1,18,0
+thursday,joint,small_sim,11,Web Attack - SQL Injection - Attempted,0,5,0
+thursday,joint,small_sim,11,Web Attack - SQL Injection,1,13,0
+thursday,joint,small_sim,11,Infiltration - Portscan,1,71767,70177
+thursday,joint,small_sim,11,Infiltration - Attempted,0,45,0
+thursday,joint,small_sim,11,Infiltration,1,36,1
+thursday,effort,small_sim,11,BENIGN,0,287172,600
+thursday,effort,small_sim,11,Web Attack - Brute Force - Attempted,0,1292,0
+thursday,effort,small_sim,11,Web Attack - Brute Force,1,73,0
+thursday,effort,small_sim,11,Web Attack - XSS - Attempted,0,655,0
+thursday,effort,small_sim,11,Web Attack - XSS,1,18,0
+thursday,effort,small_sim,11,Web Attack - SQL Injection - Attempted,0,5,0
+thursday,effort,small_sim,11,Web Attack - SQL Injection,1,13,0
+thursday,effort,small_sim,11,Infiltration - Portscan,1,71767,70129
+thursday,effort,small_sim,11,Infiltration - Attempted,0,45,0
+thursday,effort,small_sim,11,Infiltration,1,36,1

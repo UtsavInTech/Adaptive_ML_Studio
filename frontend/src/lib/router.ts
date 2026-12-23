@@ -1,17 +1,20 @@
-/** Hash routing for seven views — no router dependency.
+/** Hash routing — no router dependency.
  *
- *  Home is the default: someone opening the app for the first time should meet an explanation of the
- *  project, not the instrument panel. */
+ *  Four pages tell the story (lib/pages.ts). The rest are tools, reached through "Advanced". Home is
+ *  the default: someone opening the app for the first time should meet the project, not a form. */
 
 import { useSyncExternalStore } from "react";
 
 export type Route =
   | { page: "home" }
+  | { page: "demo" }
+  | { page: "results" }
+  | { page: "how" }
+  | { page: "advanced" }
   | { page: "live" }
   | { page: "experiments" }
   | { page: "experiment"; id: string; trial?: string }
   | { page: "testbed"; report?: string }
-  | { page: "findings" }
   | { page: "method" };
 
 export function parseHash(hash: string): Route {
@@ -23,28 +26,20 @@ export function parseHash(hash: string): Route {
   }
   if (parts[0] === "experiments") return { page: "experiments" };
   if (parts[0] === "testbed") return parts[1] === "reports" && parts[2] ? { page: "testbed", report: decodeURIComponent(parts[2]) } : { page: "testbed" };
-  if (parts[0] === "findings") return { page: "findings" };
-  if (parts[0] === "method") return { page: "method" };
-  if (parts[0] === "live") return { page: "live" };
+  if (parts[0] === "findings") return { page: "results" }; // the page's name until December 2026
+  const page = parts[0];
+  if (page === "demo" || page === "results" || page === "how" || page === "advanced" || page === "method" || page === "live") return { page };
   return { page: "home" };
 }
 
 export function href(route: Route): string {
   switch (route.page) {
-    case "live":
-      return "#/live";
-    case "experiments":
-      return "#/experiments";
     case "experiment":
       return `#/experiments/${encodeURIComponent(route.id)}${route.trial ? `?trial=${encodeURIComponent(route.trial)}` : ""}`;
     case "testbed":
       return route.report ? `#/testbed/reports/${encodeURIComponent(route.report)}` : "#/testbed";
-    case "findings":
-      return "#/findings";
-    case "method":
-      return "#/method";
     default:
-      return "#/home";
+      return `#/${route.page}`;
   }
 }
 
@@ -57,18 +52,7 @@ const subscribe = (listener: () => void) => {
   return () => window.removeEventListener("hashchange", listener);
 };
 
-/** The current page on <html>, so a page can carry its own palette. Registered at import, ahead of
- *  React's own hashchange listener, so the attribute is already set when charts read CSS variables. */
-function markPage() {
-  document.documentElement.dataset.page = parseHash(window.location.hash).page;
-}
-// Guarded so the pure parsing above can be tested outside a browser.
-if (typeof window !== "undefined") {
-  window.addEventListener("hashchange", markPage);
-  markPage();
-}
-
 export function useRoute(): Route {
-  const hash = useSyncExternalStore(subscribe, () => window.location.hash, () => "#/live");
+  const hash = useSyncExternalStore(subscribe, () => window.location.hash, () => "#/home");
   return parseHash(hash);
 }

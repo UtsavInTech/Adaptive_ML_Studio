@@ -1,0 +1,16 @@
+setting,method,tier,seed,label,attack,connections,flagged
+friday,static,standard,11,BENIGN,0,288544,955
+friday,static,standard,11,Botnet,1,736,0
+friday,static,standard,11,Botnet - Attempted,0,4067,3906
+friday,static,standard,11,Portscan,1,159066,157874
+friday,static,standard,11,DDoS,1,95144,217
+thursday,static,standard,11,BENIGN,0,288172,256
+thursday,static,standard,11,Web Attack - Brute Force - Attempted,0,1292,0
+thursday,static,standard,11,Web Attack - Brute Force,1,73,0
+thursday,static,standard,11,Web Attack - XSS - Attempted,0,655,0
+thursday,static,standard,11,Web Attack - XSS,1,18,0
+thursday,static,standard,11,Web Attack - SQL Injection - Attempted,0,5,0
+thursday,static,standard,11,Web Attack - SQL Injection,1,13,0
+thursday,static,standard,11,Infiltration - Portscan,1,71767,419
+thursday,static,standard,11,Infiltration - Attempted,0,45,0
+thursday,static,standard,11,Infiltration,1,36,0

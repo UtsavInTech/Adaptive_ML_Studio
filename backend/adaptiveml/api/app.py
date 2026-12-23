@@ -65,7 +65,7 @@ app.include_router(testbed_router)
 def _load_presets(kind: str) -> dict[str, dict]:
     presets = {}
     for path in sorted((PRESETS_DIR / kind).glob("*.yaml")):
-        data = yaml.safe_load(path.read_text())
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
         presets[path.stem] = data
     return presets
 
@@ -179,7 +179,7 @@ def validate(body: dict = Body(...)) -> dict:
 
 @app.get("/api/method/traceability")
 def traceability() -> dict:
-    return yaml.safe_load(TRACEABILITY.read_text()) if TRACEABILITY.exists() else {"components": []}
+    return yaml.safe_load(TRACEABILITY.read_text(encoding="utf-8")) if TRACEABILITY.exists() else {"components": []}
 
 
 # ---------------------------------------------------------------- live

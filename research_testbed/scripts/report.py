@@ -8,6 +8,7 @@ folders), and writes into the output folder:
   report.md                  every table, the figures, the statistical tests and the run IDs
   tables/trials.csv          one row per trial: settings, scores with 95 % block-bootstrap intervals, costs
   tables/settings.csv        the same, averaged over seeds, per setting · method · tier
+  tables/attack_types.csv    connections of each original label, and how many each method flagged
   figures/*.png, *.svg       timeline, accuracy-vs-cost fronts, cost terms, ablations, label delay,
                              arrival rate, critical-difference diagram (each only when the runs allow it)
 Every number is read or recomputed from the saved bundles (summary.json, outcomes.csv.gz); nothing is
@@ -528,6 +529,11 @@ def main():
     rows = setting_rows(trials, args.n_boot)
     write_csv(out / "tables" / "settings.csv", rows)
     write_csv(out / "tables" / "trials.csv", trial_rows(trials))
+    types = [{"setting": t["setting"], "method": t["method"], "tier": t["tier"], "seed": t["seed"], "label": label,
+              "attack": int(v["counted_as_attack"]), "connections": v["rows"], "flagged": v["flagged"]}
+             for t in trials for label, v in (t["summary"].get("attack_types_after_warmup") or {}).items()]
+    if types:
+        write_csv(out / "tables" / "attack_types.csv", types)
     fr = friedman_test(trials, args.block_rows, args.segment_blocks)
     figs = [f for f in (
         fig_timeline(trials, out / "figures"), fig_pareto(rows, out / "figures"), fig_costs(rows, out / "figures"),
@@ -575,7 +581,7 @@ def main():
         lines += ["## Controller decisions", "", *rules, ""]
     lines += ["## Reproducibility", "", *reproducibility(trials), "",
               "## Runs", "", *[f"- `{stem}`: `{folder.name}`" for stem, folder in runs], ""]
-    (out / "report.md").write_text("\n".join(lines))
+    (out / "report.md").write_text("\n".join(lines), encoding="utf-8")
     print(f"report: {out / 'report.md'} · {len(figs)} figures · {len(trials)} trials")
 
 

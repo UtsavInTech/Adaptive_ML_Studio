@@ -1,296 +1,221 @@
-# Presentation guide
+# How to explain and present this project
 
-How to walk a panel through the project in the app, what to say on each screen, and the questions
-to expect. On screen the methods are named "Review's rules (R1–R5)" and "New controller (ours)". The app's navigation is numbered 1–6 in the same order as this guide, and every page ends
-with a "Next" button, so you never have to think about where to go.
-
-Total time: about 10 minutes, plus questions. Numbers quoted here are from the saved reports as of
-12 November 2026; the **Findings** page always shows the current ones, so read numbers from the
-screen, not from memory.
-
-## Before you start
-
-1. Start the backend and the frontend (two terminals):
-
-   ```bash
-   cd ~/Documents/Adaptive_ML_Studio/backend && PYTHONHASHSEED=0 .venv/bin/uvicorn adaptiveml.api.app:app --port 8000
-   ```
-
-   ```bash
-   cd ~/Documents/Adaptive_ML_Studio/frontend && npm run dev
-   ```
-
-2. Open <http://localhost:5173> and reload the page once. The top bar should say **Connected**.
-3. Close other heavy programs. Runs are timed, and a busy laptop makes the timings worse.
-4. On any page after Home, switch on **Presentation mode** (top bar) for larger text.
-5. Do one practice run of the Testbed demo (Step 4) so you know it takes about 40 seconds.
-6. If the network or the projector fails, the **Findings** page and the saved reports need no run
-   at all: you can present from Step 5 alone.
-
-## One-sentence summary (memorise this)
-
-> Our published review proposed a system that adapts to changing data and to a device's limited
-> resources at the same time, but did not test it. We built it, tested it on a week of real network
-> traffic with real cyber-attacks, found where it fails, and designed a controller that does better
-> within the device's budget.
+Read part 1 until you can say it without looking. Part 2 is the ten-minute presentation. Part 3 is
+the questions you should expect. The app follows the same order: Home, Demo, Results, How it works.
 
 ---
 
-## Step 1 · Home — the real case (about 1.5 minutes)
+## Part 1. What the project is
 
-**Show:** the Home page. Scroll slowly: the headline, "The real-world case", "The problem", "From a
-review paper to a tested system", "The main result", then "The project in six steps".
+### In one sentence
 
-**Say:**
+> We built a cyber-attack detector that keeps learning, and that works hard only when something
+> changes, so it fits on a small device.
 
-- "Think of the small box that connects a home or an office to the internet. It sees every
-  connection, so it is the natural place to stop a cyber-attack. But it has a slow processor, and the
-  attacks change from day to day."
-- (At the four cards) "A model trained once goes out of date. To stay useful it must keep learning on
-  the device itself, and learning costs computing time the device barely has. Our question is how to
-  divide that limited time between checking connections and keeping the model up to date."
-- (At the curve or "The problem") "This is what happens without updating: the data changes, and the
-  model keeps applying an old rule. This is called concept drift."
-- (At "From a review paper to a tested system") "Our review paper proposed five decision rules for
-  this and said clearly that they were not tested. This project builds and tests them, and then
-  proposes a better controller."
-- (At "The main result") "This is the result in one picture. The dashed line is the device's budget.
-  The rules from our review go over it. Our controller stays inside it and catches the same share of
-  attacks. These numbers are from two days we did not use to design it." Read the sentence under the
-  chart from the screen.
-- (At the six steps) "The app follows the order of our work. I will go through it step by step."
+### In thirty seconds
 
-**Click:** *Next: Live demo* at the bottom.
+> A small box, like a router, sees every connection that enters a network. We want it to spot attacks.
+> The trouble is that attacks change. A detector that learned once misses the new ones. A detector that
+> learns from every connection sees them, but needs more computing time than a small device has. Ours
+> does little work while the traffic is normal and full work when something changes. It caught the same
+> share of attacks as full effort, with 45% less computing time.
 
-## Step 2 · Live demo — see it happen (about 2 minutes)
+### The three detectors
 
-**Show:** the Live demo page. Keep the first dataset (Electricity) and the *sudden* change, and
-start the replay.
+Everything in the app compares these. Remember them and you can explain any picture in it.
 
-**Say:**
+| Name | What it does | What happens |
+|---|---|---|
+| **Learn once** (light grey) | Learns, then never again | Fast, but misses new attacks |
+| **Learn from everything** (dark grey) | Full effort on every connection | Catches them, but too slow for the device |
+| **Ours** (blue) | Full effort only when something changes | Catches them, and fits |
 
-- "Here are two models on the same real data, row by row. One learned once and stopped. The other
-  keeps learning and watches its own errors."
-- "At a row we choose, we change the data on purpose, so we know exactly where the change is. Watch
-  the two accuracy lines."
-- (When the lines separate) "The frozen model falls and stays down. The adaptive one falls, the
-  detector raises an alarm, a replacement model is trained, and accuracy comes back."
-- "Every prediction is made before the model sees the true answer for that row. That is the fair
-  way to test a model on a stream."
+**Colours:** blue always means ours. Red always means trouble: an attack missed, or time over the
+limit. Amber means a false alarm.
 
-**If asked why the change is artificial here:** "On this small dataset nobody has marked where the
-real changes are, so we add one at a known place. In Step 4 we use a dataset where the changes are
-real and dated."
+### Five numbers to remember
 
-**Click:** *Next: Experiments*.
+| Number | What it is |
+|---|---|
+| **0.2%** | Share of Friday's DDoS that "learn once" caught, after learning from every earlier day. This is why we keep learning. |
+| **98.6%** | Attacks ours caught, over two days it was never tuned on. |
+| **82 µs against a limit of 100** | Ours, per connection. The rules from our paper needed 148 µs, 48% too much. |
+| **45%** | How much less computing time ours needs than those rules. |
+| **65%** | Share of connections where ours chose low effort. That is where the time is saved. |
 
-## Step 3 · Experiments — compare methods (about 1 minute)
+µs means microsecond, a millionth of a second.
 
-**Show:** the Experiments page, then the list of recorded runs. Open one run briefly.
+### Where it comes from
 
-**Say:**
-
-- "Watching one run is not evidence. Here each method runs alone in its own process on the same
-  data, so their timings do not disturb each other."
-- "Every run is saved with its settings, its random seed and the machine it ran on, and it can be
-  re-run to check that it gives the same predictions."
-- "We always record two things together: how good the predictions are, and what they cost in time
-  and memory. Most earlier studies report only the first."
-
-**Click:** *Next: Testbed*.
-
-## Step 4 · Testbed — a real case (about 2.5 minutes)
-
-**Show:** the Testbed page. Click **Use demo settings**, then **Run testbed experiment**. While it
-runs (about 40 seconds), talk. When it finishes, click **View results**.
-
-**Say while it runs:**
-
-- "This is the real case. The data is CIC-IDS2017 in its corrected version: 2.1 million real network
-  connections recorded over one working week, with different cyber-attacks on different days. The
-  task is to decide, for each connection, attack or normal."
-- "We imagine this running on a small device such as a router, which has little time per connection
-  and little memory. We do not have such a device, so we enforce the limits in software. The screen
-  says *simulated* and *placeholder budgets* everywhere, because that is what they are."
-- "The demo compares three things on 40,000 connections that contain two real attacks: simply
-  copying the previous answer, the five rules from our review, and our new controller."
-
-**Say on the results:**
-
-- (At "In plain words") "Three cards, one per method. Each shows the share of attacks it caught, its
-  false alarms, and the computing time it used against the device's budget."
-- "Copying the previous answer catches far fewer attacks. The rules and our controller both catch
-  about 95 percent here; look at the time each one needs."
-- "Below is the full table. The score above copying is zero when a method is no better than copying
-  and one when it is perfect. That is the score we rank by, because plain accuracy is misleading on
-  this data."
-- "Further down, the time per connection is split by pipeline stage, and you can see what each
-  controller did and how often."
-
-**Do not** promise specific numbers for the live run: it is one short run, and timings change with
-the laptop's load. The recorded results are on the next page.
-
-**Click:** *Next: Findings*.
-
-## Step 5 · Findings — what we found (about 2.5 minutes)
-
-**Show:** the Findings page. Start at "The main result", then one finding per scroll.
-
-**Say:**
-
-- **The main result.** "Two device sizes, side by side. On both, the rules from our review overshoot
-  the budget and our controller does not. On the small device the two make about the same number of
-  wrong decisions; on the very small one ours makes fewer." Read the numbers from the screen.
-
-- **Finding 1.** "On the whole week, copying the previous answer is right 98.7 percent of the time.
-  All learning methods look the same on accuracy. On gain over copying they separate clearly, and
-  the most accurate methods cost many times more per connection."
-- **Finding 2.** "Our review said it was an open question which stage of the pipeline costs the
-  most. We measured it: preparing the data and updating the model take about three quarters of the
-  time. Checking for drift is cheap."
-- **Finding 3.** "This is the evidence behind the main result, day by day. We designed the controller
-  on Wednesday, so Wednesday is not a clean test. Thursday and Friday were not used in the design;
-  the main result is built from those two days. Open the tables if you want every day and device
-  separately."
-- **Finding 4.** "We also report what does not work. In real life the true answer arrives late. When
-  it arrives 1,000 connections late, both controllers do badly and simple continuous learning does
-  much better. This is our main open problem."
-- **Held-out days.** "We designed the controller using Wednesday. To check we had not just fitted
-  that day, we ran it unchanged on Thursday and Friday. It still stays at or near the budget, at
-  about half the rules' cost on the small device, with equal or fewer errors. And unlike the rules,
-  it gives the same result every time we run it."
-- **Limits.** "The devices are simulated and it is one dataset from one network. We say this on the
-  page."
-
-**Click:** *Next: Method*.
-
-## Step 6 · Method — how it works (about 30 seconds, or use for questions)
-
-**Say:** "This page documents every component, how each number is measured, and which gap from the
-review it addresses. I will use it if you have questions on the details."
-
-**Close with:** "To summarise: we turned an untested proposal from our review into a working system,
-measured it on a real case, showed where it fails, and proposed a controller that does better within
-the budget on a small device, with its limits stated openly."
+1. Our review paper proposed five rules for detectors on small devices, and said they were untested.
+2. We tested them on 2.1 million recorded connections. They caught the attacks but were too slow.
+3. So we designed our own controller, the part that decides how much work to do.
 
 ---
 
-## Questions the judges may ask
+## Part 2. The presentation (about ten minutes)
+
+### Before you start
+
+1. Plug the laptop in and close other programs.
+2. Start the two servers, each in its own terminal, from the project folder:
+
+   ```powershell
+   cd backend; $env:PYTHONHASHSEED='0'; .venv\Scripts\python.exe -m uvicorn adaptiveml.api.app:app --port 8000
+   ```
+
+   ```powershell
+   cd frontend; npm.cmd run dev
+   ```
+
+3. Open <http://localhost:5173>. For a projector, choose **Display → Larger**.
+4. Run the demo once, so you know how it goes.
+
+**If something breaks:** the demo page has "Play the recording instead". It needs no server and shows a
+real run. Home, Results and How it works do not need the server either.
+
+### Home (1 minute)
+
+Say the thirty-second version. Then point at the picture:
+
+> Each row is one detector watching the same traffic. Up means an attack caught. Down and red means an
+> attack missed. This is a Friday afternoon. At 15:56 a new attack begins. Look at the first row: that
+> detector had stopped learning.
+
+### Demo (3 minutes)
+
+Press **Start**. The first 15 seconds are learning; talk through them.
+
+| On screen | Say |
+|---|---|
+| First, all three learn | "All three learn from the same 12,000 connections, with a real attack among them." |
+| An attack they all know | "They have seen this attack, so all three catch it. From here, the first one stops learning." |
+| Normal traffic | "Watch the blue line at the bottom. Ours eases off, because there is nothing new to learn." |
+| A new attack | "Now a DDoS begins. None of them has seen one. The first detector starts missing. The blue line jumps: ours is working hard again." |
+| The result | Read the two sentences at the top. |
+
+You can drag the slider under the picture back to any moment to answer a question.
+
+The microseconds change with how busy the laptop is. The percentage stays about the same.
+
+### Results (4 minutes)
+
+- **The table.** "Four approaches, same traffic. Only ours has a full bar on the left and stays left of
+  the dashed line on the right."
+- **Why keep learning.** "The first detector learned from every earlier day. It caught 99% of an attack
+  like one it had seen, and 0.2% of the DDoS, which was new."
+- **Why you can trust it.** "We never used Thursday and Friday while building it."
+- **The weak spot.** Say this yourself, before they ask: "In our tests the detector is told the right
+  answer at once. In real life the answer comes late, and then learning almost stops working. We tried
+  letting it ask a person about 40 to 60 connections a day. That brought most of it back, but the person
+  was simulated and we have not combined it with our controller yet."
+
+### How it works (1 minute)
+
+> It has three levels of effort. It goes up when its guesses start failing or the traffic changes. A
+> price on computing time keeps the average inside the limit: spend too much, and the price goes up.
+
+### Close
+
+> We took an untested idea from our own review paper, tested it, found where it fails, and built
+> something that fits the device. We have shown its limits as openly as its results.
+
+---
+
+## Part 3. Questions to expect
 
 ### About the idea
 
-**What is concept drift, in one line?**
-The relationship between the inputs and the correct answer changes over time, so a model trained on
-old data becomes wrong.
+**What is new here?**
+Three things. The first test of our paper's five rules. A measurement of which step costs the most,
+which our paper had left open. And a controller that decides how hard to work on each connection. The
+learning method itself is standard; we did not invent it.
 
-**What is new in your work?**
-Three things. (1) The first test of our review's five decision rules, on a real stream, including
-where they fail. (2) A stage-by-stage cost measurement that answers a question our review left
-open. (3) A new controller that spends the device's time budget where it matters. We did not invent
-a new learning algorithm.
+**Has nobody done this before?**
+The closest work we found (RCCDA, 2025) decides only whether to update a model. Ours controls every
+step, reacts to change, and keeps hard limits. We found no work that combines these, but we cannot be
+certain.
 
-**Is the new controller really new?**
-We checked the literature. The closest work we found (RCCDA, 2025) decides whether to update a model
-under an average budget. Ours controls every pipeline stage, handles drift, and respects hard time
-and memory limits on a real intrusion stream. We found no work that combines these, but we say
-"to our knowledge": our confidence is medium, not certain.
+**How does it know that something changed?**
+Its own mistakes rise, or the traffic starts switching between normal and attack. A standard alarm
+called ADWIN watches the mistakes.
 
-**How does the new controller work, simply?**
-It keeps a "price" for computing time. If the device is spending more than its budget, the price
-goes up; if less, it goes down. For each connection it picks the amount of work that is worth that
-price: little work on easy stretches, full work when the stream is changing or an attack is starting.
+**What is concept drift?**
+The technical name for the traffic changing, so that what the model learned no longer fits.
 
-**Why not just use the most accurate model?**
-The most accurate methods (Adaptive Random Forest, Streaming Random Patches) cost about 5 to 45
-times more time per connection. On a small device that is not affordable. Our question is what is
-the best you can do inside a budget.
+**Why not use the most accurate method?**
+The best one we tested makes about a third of the mistakes but needs at least six times the computing
+time. A small device cannot afford that.
 
-### About the data and the evaluation
+### About the test
 
-**Why this dataset?**
-It is real traffic with real attacks at known times, so the changes in the data are not invented by
-us. We use the corrected version published by researchers who fixed labelling errors in the
-original. It is also relevant to cyber-security, where our review was submitted.
+**Is this real traffic?**
+It was recorded on a research lab's network (CIC-IDS2017, corrected version). The attacks were real
+tools. The normal traffic came from programs that imitate office users.
 
-**Why not use accuracy?**
-Because attacks arrive in long runs, repeating the previous answer scores 98.7 percent. A method can
-look excellent without learning anything. κ-temporal measures the gain over that copycat.
+**Did you test on the data you tuned on?**
+No. We designed it on Tuesday and Wednesday and ran it unchanged on Thursday and Friday.
 
-**What is κ-temporal exactly?**
-(accuracy of the method − accuracy of copying the previous label) ÷ (1 − accuracy of copying). It is
-an established measure for streams (Žliobaitė and colleagues, 2015); we did not invent it.
+**Why do you not give the accuracy?**
+Because it is misleading here. Attacks come in long bursts, so repeating the last answer is right 98.7%
+of the time. We count mistakes: repeating makes 5,646 a day, ours 2,005.
 
-**Is the drift real or injected?**
-In the Live demo (Step 2) it is injected, and labelled as such. In the Testbed (Step 4) it is real:
-the attack periods come from the dataset's own schedule.
+**Does it always make fewer mistakes than the rules?**
+No. On the small device they are about equal. On the very small device ours makes about 31% fewer. On
+every full day we tested, it needed less time.
 
-**How do you know your numbers are reliable?**
-Each method runs alone in a fresh process; settings and seeds are saved; confidence intervals come
-from resampling blocks of the stream; and the new controller makes its decisions from a cost model,
-so the same settings give identical predictions. The weak point is that the controller results are
-from one run on one day, which we state.
+**Did you check it on another computer?**
+Yes. The main results come from an Apple M1 laptop. On this Windows laptop ours needed 44% less time than
+the rules, against 45% there, and made the same number of mistakes.
 
-### About the limits (answer these plainly)
+**Is it always faster?**
+On average over a day, yes. During an attack it works as hard as the others, on purpose.
 
-**Did you test on a real edge device?**
-No. The limits are enforced in software on a laptop, with placeholder budget values. It shows how
-the controllers behave under limits; it does not show performance on a specific device. The kit to
-repeat the runs on a Raspberry Pi is built and rehearsed (Testbed → Real device), but we have not run
-it on a device yet. Energy is not measured.
+**The demo shows other times than the Results page. Why?**
+They were measured on different computers. The main results come from an Apple M1 laptop. Compare the
+detectors with each other, not the microseconds.
 
-**Your controller fails with delayed labels. Is that not a serious problem?**
-Yes, and we report it. With answers arriving 1,000 connections late, both controllers reset their
-models at the wrong moments, and plain incremental learning does better. We found the cause (the
-resets), but our first fix did not work. It is our main open problem.
+### About the limits
+
+**Did you run it on a real device?**
+No. We assumed a limit (5,000 connections a second, half of the processor) and imposed it in software.
+A kit for a Raspberry Pi is ready but has not been used on one. Energy was not measured.
+
+**In real life, who tells it the right answer?**
+This is its biggest weakness. With answers one hour late, the plain learner caught 14% of Thursday's
+attacks and none of Friday's. Asking a person raised that to 92% and 75%. When one answer in ten was
+wrong, mistakes went up on every day. It is a promising direction, not a solution.
+
+**What does it miss?**
+Very rare attacks, with fewer than about 100 connections in the week. Every method here mostly misses
+them.
 
 **Is one dataset enough?**
-No, for a general claim. Our results are for this one week of traffic from one lab network. A second
-dataset is the next step.
+Not for a general claim. A second network is the next step.
 
-**Did you tune on the test data?**
-The controller was designed using Wednesday's traffic, so the Wednesday result is not a clean test,
-and we say so. We then tested it, without changing anything, on Thursday and Friday, which were not
-used in the design. There it stays at or near the time budget on both device sizes, where the
-review's rules run 42 to 53 percent over on the small device. Its errors are equal to the rules' on
-the small device and equal or fewer on the smallest one. So the cost result held; the "fewer errors"
-result from Wednesday held only partly. Details: `research_testbed/research/heldout_results.md`.
+### About the work
 
-**Your method is still far less accurate than Adaptive Random Forest. Why does it matter?**
-Because it costs about one thirteenth of the time. The comparison that matters on a small device is
-between methods that fit the budget.
+**What did each of you do?** Prepare this together: names, and one sentence each.
 
-**What about rare attacks?**
-Five attack types have fewer than 110 connections in the whole week. Two of them (Heartbleed with 11
-connections and SQL injection with 13) are missed by every method, including the expensive ones, and
-the other three are caught poorly and unevenly. We report this per attack type and do not average
-them into a flattering number.
-
-### About the work itself
-
-**What did each team member do?**
-Three workstreams: review and literature; implementation (this platform); research and
-experimentation. (Give the names and your own part.)
-
-**Which tools did you use?**
-Python with River for stream learning (Hoeffding trees, ADWIN drift detection), FastAPI for the
-server, React and TypeScript for the interface. Everything is open source.
-
-**How is this connected to your review paper?**
-Directly. The five rules (R1–R5), the cost formula and the open questions are taken from the review.
-The project tests the rules, measures the cost formula term by term, and proposes an answer to the
-open question about choosing the pipeline's configuration.
-
-**What would you do with three more months?**
-(1) Test on days and datasets not used in the design, with repeated seeds. (2) Solve adaptation under
-delayed labels. (3) Run on a real Raspberry Pi and measure energy.
+**What would you do next?**
+Combine asking a person with our controller, test on a second network, and run it on a Raspberry Pi.
 
 ---
 
-## What not to claim
+## What not to say
 
-- Not "a new machine-learning algorithm". Say "a new controller for standard stream learners".
-- Not "tested on edge devices". Say "simulated device limits".
-- Not "our method is the most accurate", and not "it always makes fewer errors than the rules". Say
-  "equal or fewer errors than the review's rules, at or near the budget, which the rules exceed".
-- Not "it works in real deployments". The delayed-label result shows it does not yet.
-- No energy numbers. None were measured.
+- Not "a new machine-learning algorithm". Say "a controller for a standard learner".
+- Not "tested on edge devices". Say "with a small device's limit, imitated on a laptop".
+- Not "the most accurate". Say "the same attacks caught, with less computing time".
+- Not "ready for real networks". The late answers show that it is not.
+
+## Where each number comes from
+
+| Number | File |
+|---|---|
+| 98.6%, 82 µs, 148 µs, 45%, 65% | `research_testbed/reports/heldout/` |
+| 0.2%, 99% (learn once) | `research_testbed/reports/learn_once/` |
+| 98.7% (copying) | `research_testbed/reports/phase2/` |
+| 44% on a second computer | `research_testbed/reports/second_computer/` |
+| Late answers, asking a person | `research_testbed/reports/checks/`, `research_testbed/research/human_checks.md` |
+| The demo's counts | `frontend/src/demo/friday.json`, remade by `research_testbed/scripts/export_demo.py` |

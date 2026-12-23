@@ -21,6 +21,9 @@ def _run(*cmd: str) -> str | None:
 
 
 def _power_source() -> str | None:
+    if sys.platform == "win32":
+        battery = psutil.sensors_battery()
+        return None if battery is None else "AC Power" if battery.power_plugged else "Battery Power"
     if sys.platform != "darwin":
         return None
     out = _run("pmset", "-g", "batt")
@@ -51,6 +54,18 @@ def _linux_cpu() -> str | None:
     return None
 
 
+def _windows_cpu() -> str | None:
+    """The processor's name, e.g. "Intel(R) Core(TM) i7-14650HX"; platform.processor() gives a code."""
+    if sys.platform != "win32":
+        return None
+    import winreg
+    try:
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"HARDWARE\DESCRIPTION\System\CentralProcessor\0") as key:
+            return str(winreg.QueryValueEx(key, "ProcessorNameString")[0]).strip() or None
+    except OSError:
+        return None
+
+
 def cpu_temperature_c() -> float | None:
     raw = _read("/sys/class/thermal/thermal_zone0/temp")
     try:
@@ -70,7 +85,7 @@ def capture_environment() -> dict:
         "timestamp_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "os": platform.platform(),
         "machine": platform.machine(),
-        "cpu": (_run("sysctl", "-n", "machdep.cpu.brand_string") if darwin else None) or _linux_cpu() or model or platform.processor() or platform.machine(),
+        "cpu": (_run("sysctl", "-n", "machdep.cpu.brand_string") if darwin else None) or _windows_cpu() or _linux_cpu() or model or platform.processor() or platform.machine(),
         "cores_logical": os.cpu_count(),
         "cores_performance": _run("sysctl", "-n", "hw.perflevel0.physicalcpu") if darwin else None,
         "cores_efficiency": _run("sysctl", "-n", "hw.perflevel1.physicalcpu") if darwin else None,

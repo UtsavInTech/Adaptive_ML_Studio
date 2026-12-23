@@ -1,4 +1,4 @@
-/** Live — the laboratory.
+/** Change playground (Advanced): made-up or small real data, a change you control, two detectors.
  *
  *  The screen is ordered by the question a viewer asks next, not by the structure of the engine:
  *  what is happening now → what did the model do about it → how well is it predicting → what does
@@ -83,10 +83,13 @@ export default function Live() {
   const knownDrift = !realData || injection !== null;
   const methods: string[] = config?.methods ?? Object.keys(store.blocks);
   const warmup: number = config?.evaluation?.warmup ?? 1000;
-  const simulated = Boolean(config?.profile?.simulated);
+  const simulated = Boolean(config?.profile?.simulated) && methods.includes("adaptive");
   const placeholder = Boolean(config?.profile?.placeholder);
   const extras = store.extras?.methods?.adaptive;
-  const started = Boolean(config) && (store.active || store.status.sample > 0);
+  // The store keeps the last live run of any kind; the Demo page's run compares other detectors.
+  const started = Boolean(config) && methods.includes("adaptive") && (store.active || store.status.sample > 0);
+  const over = started && !store.active;
+  const stoppedEarly = over && store.status.lifecycle === "stopped";
   const livePhase = phaseOf(store.events, "adaptive", store.status.sample).phase;
   const phase: Phase = started ? livePhase : "idle";
   const constrained = Boolean(extras?.governor?.constrained);
@@ -206,6 +209,9 @@ export default function Live() {
     return store.name || scenarioCopy(preset, presets[preset]?.name).title;
   }, [presets, store.name, preset]);
 
+  /** Stopped before the change it was made to show: nothing can be concluded from its scores. */
+  const tooShort = stoppedEarly && knownDrift && !store.events.some((event) => event.type === "drift_true");
+
   /** The headline and its supporting sentence: what a visitor reads first, in plain English. */
   const story = (): { headline: string; sentence: string } => {
     if (!started) {
@@ -224,6 +230,14 @@ export default function Live() {
       return {
         headline: "The run is paused.",
         sentence: "No samples are being processed. Resume to continue from exactly where it stopped.",
+      };
+    }
+    if (stoppedEarly) {
+      return {
+        headline: `This run was stopped at row ${samples(store.status.sample)} of ${samples(store.status.total)}.`,
+        sentence: tooShort
+          ? "The data had not changed yet, so it says nothing about how either detector copes with a change. Start a new run to see that."
+          : "What was measured up to that point is shown below.",
       };
     }
     if (realData && injection && phase === "stable" && store.status.sample < injection.start) return {
@@ -345,20 +359,16 @@ export default function Live() {
 
   const { headline, sentence } = story();
   const finished = store.status.lifecycle === "completed";
-  const result = started && methods.includes("adaptive") && methods.includes("static")
+  const result = started && !tooShort && methods.includes("static")
     ? verdict(scores["adaptive"]?.accuracy, scores["static"]?.accuracy, Math.max(0, store.status.sample - warmup), finished)
     : null;
 
   return (
     <div className="page">
       <header className="lab-heading">
-        <span className="eyebrow">Step 2 · Live demo</span>
-        <h1>Watch learning happen.</h1>
-        <p>Two models read the same real data, row by row. One learned once and stopped; the other keeps learning. Add a change to the data and watch what each one does.</p>
+        <h1>Change playground</h1>
+        <p>Two detectors read the same data, row by row. One learned once and stopped. The other is our first adaptive version. Change the data while they run and watch how each one copes. The data is made up, so the moment of the change is known exactly.</p>
       </header>
-      <ReplaySetup disabled={busy || store.active || store.job?.status === "running"} onStart={async (config, name) => {
-        setDemo(false); await liveActions.start({config, name});
-      }} />
       {store.job?.status === "running" && <p className="banner">An experiment is running. Wait for it to finish before starting a replay.</p>}
       {store.active && realData && <div className="replay-toolbar">
         <span role="status">{store.status.sample.toLocaleString()} / {store.status.total.toLocaleString()} rows · {store.status.lifecycle}</span>
@@ -367,8 +377,8 @@ export default function Live() {
         <button className="btn danger" disabled={busy} onClick={() => void command("stop")}>Stop replay</button>
       </div>}
       {started && <HeroStory
-        statusLabel={realData ? `Dataset replay · ${store.status.lifecycle.replaceAll("_", " ")}` : undefined}
-        phase={phase}
+        statusLabel={over ? (stoppedEarly ? "Previous run, stopped early" : store.status.lifecycle === "completed" ? "Previous run, finished" : "Previous run") : realData ? `Dataset replay · ${store.status.lifecycle.replaceAll("_", " ")}` : undefined}
+        phase={over ? "idle" : phase}
         headline={headline}
         sentence={sentence}
         steps={started && knownDrift ? steps : undefined}
@@ -376,9 +386,7 @@ export default function Live() {
         explain={phase === "drift" || phase === "adapting" ? "drift" : undefined}
         meta={
           <>
-            <Badge tone={store.active ? "ok" : "idle"} pulse={store.active}>
-              {store.status.lifecycle.replace("_", " ")}
-            </Badge>
+            {store.active && <Badge tone="ok" pulse>{store.status.lifecycle.replace("_", " ")}</Badge>}
             <ProvenanceBadge kind="measured" />
             <ProvenanceBadge kind={injection ? "injected" : realData ? "real" : "synthetic"} />
             {simulated && <ProvenanceBadge kind={placeholder ? "placeholder" : "simulated"} />}
@@ -445,8 +453,6 @@ export default function Live() {
         />
       )}
 
-      <details className="synthetic-tools" open={store.active && !realData ? true : undefined}>
-      <summary>Synthetic demo · controlled concept changes</summary>
       <RunControlBar
         presets={presets}
         preset={preset}
@@ -479,7 +485,11 @@ export default function Live() {
           }
         }}
       />
-
+      <details className="synthetic-tools">
+        <summary>Use a small real dataset instead (electricity prices or room occupancy)</summary>
+        <ReplaySetup disabled={busy || store.active || store.job?.status === "running"} onStart={async (config, name) => {
+          setDemo(false); await liveActions.start({config, name});
+        }} />
       </details>
       {problem && (
         <div className="banner error">
@@ -499,8 +509,8 @@ export default function Live() {
       {simulated && (
         <div className="banner">
           <div>
-            <strong>Simulated edge profile.</strong> Edge constraints are simulated in software on this computer
-            {placeholder ? " using placeholder values" : ""}; no physical edge device is being measured.
+            <strong>Simulated device.</strong> Its limits are imposed in software on this computer
+            {placeholder ? " and are our own assumption" : ""}. No physical device is being measured.
           </div>
           <ExplainButton id="edge" variant="text" label="What does this mean?" />
         </div>
@@ -757,7 +767,7 @@ export default function Live() {
           </dl>
         </TechnicalDetails>
       )}
-      </> : <div className="replay-idle"><strong>Your results will appear here.</strong><p>Start a replay to see measured accuracy, F1, stage latency, resource use, and detector events. Every run is saved for review in Experiments.</p></div>}
+      </> : <div className="replay-idle"><strong>Your results will appear here.</strong><p>Start a run to see how often each detector is right, what it costs, and when it notices a change. Every run is saved.</p></div>}
     </div>
   );
 }

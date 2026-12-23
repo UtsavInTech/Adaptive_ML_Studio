@@ -7,7 +7,6 @@ a pipeline stage nor stream generation: outcome recording, block closing and pro
 
 from __future__ import annotations
 
-import resource
 import sys
 import time
 from array import array
@@ -19,6 +18,12 @@ from typing import Protocol
 
 import numpy as np
 
+try:
+    import resource
+except ImportError:  # Windows has no resource module; psutil reports the peak there
+    resource = None
+    import psutil
+
 from adaptiveml.controller import PipelineController
 from adaptiveml.effort_controller import EffortController
 from adaptiveml.joint_controller import JointController
@@ -26,6 +31,7 @@ from adaptiveml.config import TrialConfig, derive_seed
 from adaptiveml.config.profiles import apply_profile, per_sample_budget_ns
 from adaptiveml.metrics import MethodRecorder, summarize_method
 from adaptiveml.pipeline import MethodPipeline, method_spec
+from adaptiveml.review import ReviewedMethod, Reviewer
 from adaptiveml.stream import make_scenario
 
 BlockCallback = Callable[[int, dict[str, dict], dict], None]
@@ -49,6 +55,8 @@ def calibrate_timer_overhead(n: int = 20_000) -> int:
 
 
 def peak_rss_mb() -> float:
+    if resource is None:
+        return psutil.Process().memory_info().peak_wset / 1e6
     rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     return rss / 1e6 if sys.platform == "darwin" else rss / 1e3  # bytes on macOS, KiB on Linux
 
@@ -80,7 +88,7 @@ class TrialResult:
     response_ns: array | None = field(default=None, repr=False)
 
 
-def build_pipelines(cfg: TrialConfig, features) -> list[MethodPipeline]:
+def build_pipelines(cfg: TrialConfig, features, clock=None) -> list[MethodPipeline]:
     capped = apply_profile(cfg.pipeline, cfg.profile)
     # The joint and effort controllers enforce the memory budget themselves (R5); River's own cap
     # would pre-empt them.
@@ -93,6 +101,8 @@ def build_pipelines(cfg: TrialConfig, features) -> list[MethodPipeline]:
             seed=derive_seed(cfg.seed, f"method.{name}"),
             label_delay=cfg.stream.label_delay,
             label_coverage=cfg.stream.label_coverage,
+            label_delay_s=cfg.stream.label_delay_s,
+            clock=clock,
             label_seed=derive_seed(cfg.seed, "labels"),  # the same labelled rows for every method
         )
         for name in cfg.methods
@@ -163,7 +173,7 @@ def run_trial(
 
     notify("loading")
     scenario = make_scenario(cfg.stream, derive_seed(cfg.seed, "stream"))
-    pipelines = build_pipelines(cfg, scenario.feature_names)
+    pipelines = build_pipelines(cfg, scenario.feature_names, getattr(scenario, "now", None))
     recorders = [MethodRecorder(p.name, ev.positive_class) for p in pipelines]
     pairs = list(zip(pipelines, recorders))
     positive = ev.positive_class
@@ -183,7 +193,16 @@ def run_trial(
         else PipelineController(p, max_ms=budget_ns/1e6 if budget_ns else 15.0)
         for p in pipelines if p.spec.detects
     }
-    hot = [(governors[p.name].process if p.name in governors else p.process, *rec.sinks) for p, rec in pairs]
+    process_of = {p.name: governors[p.name].process if p.name in governors else p.process for p in pipelines}
+    reviewed: dict[str, ReviewedMethod] = {}
+    if cfg.review is not None:
+        for p in pipelines:
+            reviewer = Reviewer(scenario.feature_names, cfg.review, label_delay=cfg.stream.label_delay_s,
+                                seed=derive_seed(cfg.seed, "review"), positive=positive)
+            reviewed[p.name] = ReviewedMethod(process_of[p.name], p, reviewer, scenario.now, warmup=ev.warmup,
+                                              label_delay_s=cfg.stream.label_delay_s)
+            process_of[p.name] = reviewed[p.name].process
+    hot = [(process_of[p.name], *rec.sinks) for p, rec in pairs]
     recent = deque(maxlen=keep_recent) if keep_recent else None
     engine_events: list[dict] = []
 
@@ -376,6 +395,9 @@ def run_trial(
     for name, governor in governors.items():
         if name in summaries and hasattr(governor, "report"):
             summaries[name]["controller"] = governor.report()
+    for name, layer in reviewed.items():
+        if name in summaries:
+            summaries[name]["review"] = layer.report()
     total_ns = t_end - t_begin - paused_ns
     service_total = sum(sum(rec.service_ns) for rec in recorders)
     monitor_ns = loop_ns - service_total

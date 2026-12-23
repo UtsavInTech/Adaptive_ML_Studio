@@ -54,7 +54,7 @@ export type Extras = {
     replacement_trained: number | null;
     learning: boolean;
     detector?: { width: number; error_estimate: number };
-    governor?: { constrained: boolean; budget_us: number };
+    governor?: { constrained: boolean; budget_us: number | null };
   }>;
 };
 

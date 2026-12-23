@@ -25,7 +25,7 @@ def resolve_profiles(data: dict) -> dict:
 
 
 def load_experiment(path: Path) -> ExperimentConfig:
-    return ExperimentConfig.model_validate(resolve_profiles(yaml.safe_load(path.read_text())))
+    return ExperimentConfig.model_validate(resolve_profiles(yaml.safe_load(path.read_text(encoding="utf-8"))))
 
 
 def main() -> None:

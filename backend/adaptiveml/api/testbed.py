@@ -76,7 +76,7 @@ def _schedule(entry: dict) -> dict | None:
     path = (root / entry.get("schedule", "")).resolve()
     if not entry.get("schedule") or not path.is_relative_to(root) or not path.is_file():
         return None
-    data = json.loads(path.read_text())
+    data = json.loads(path.read_text(encoding="utf-8"))
     return {k: data.get(k) for k in ("day_start_rows", "attack_periods", "first_flow_end", "last_flow_end")}
 
 
@@ -164,7 +164,7 @@ def reports() -> list[dict]:
     for folder in sorted(root.iterdir()):
         md = folder / "report.md"
         if folder.is_dir() and not folder.name.startswith(".") and md.is_file():
-            title = next((line[2:].strip() for line in md.read_text().splitlines() if line.startswith("# ")), folder.name)
+            title = next((line[2:].strip() for line in md.read_text(encoding="utf-8").splitlines() if line.startswith("# ")), folder.name)
             out.append({
                 "name": folder.name, "title": title, "modified": md.stat().st_mtime,
                 "figures": len(_files(folder, "figures", (".png",))), "tables": len(_files(folder, "tables", (".csv",))),
@@ -177,12 +177,12 @@ def report(name: str) -> dict:
     folder = _report_folder(name)
     tables = []
     for rel in _files(folder, "tables", (".csv",)):
-        with (folder / rel).open(newline="") as f:
+        with (folder / rel).open(newline="", encoding="utf-8") as f:
             rows = list(csv.reader(io.StringIO(f.read())))
         tables.append({"path": rel, "columns": rows[0] if rows else [], "rows": rows[1:]})
     return {
         "name": name,
-        "markdown": (folder / "report.md").read_text(),
+        "markdown": (folder / "report.md").read_text(encoding="utf-8"),
         "figures": [{"path": rel, "svg": rel[:-4] + ".svg" if (folder / (rel[:-4] + ".svg")).is_file() else None}
                     for rel in _files(folder, "figures", (".png",))],
         "tables": tables,

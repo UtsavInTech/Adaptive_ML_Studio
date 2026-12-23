@@ -133,7 +133,7 @@ export function WhatHappenedCard({
       {staticAccuracy != null && (
         <p className="tiny muted" style={{ margin: 0 }}>
           Over the same recent window, the static baseline measured <span className="mono">{pct(staticAccuracy)}</span>. These are
-          windowed accuracy values for each pipeline; interpreting them belongs to the research workstream.
+          windowed accuracy values for each pipeline; they are measurements, not a conclusion.
         </p>
       )}
     </div>
@@ -187,7 +187,7 @@ export function DecisionCard({
           <span className="k">
             Processor use <ExplainButton id="cpuPerSample" />
           </span>
-          <span className="v">{resource ? `${resource.cpu_percent.toFixed(0)} %` : DASH}</span>
+          <span className="v">{resource ? `${resource.cpu_percent.toFixed(0)}%` : DASH}</span>
         </div>
         <div className="card-row">
           <span className="k">

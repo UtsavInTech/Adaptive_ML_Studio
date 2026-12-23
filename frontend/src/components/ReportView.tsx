@@ -61,7 +61,7 @@ export default function ReportView({ name }: { name: string }) {
         actions={<a className="btn small" href={api.reportFileUrl(name, "report.md", true)}>Download report.md</a>}
       >
         <p className="small muted" style={{ marginTop: 0 }}>
-          Shown as the report generator wrote it. Device tiers other than standard are simulated, with placeholder budgets.
+          Shown as the report generator wrote it. Device sizes other than standard are simulated, and their limits are our own assumption.
         </p>
         <article className="report-body">
           {blocks.map((block, i) => {

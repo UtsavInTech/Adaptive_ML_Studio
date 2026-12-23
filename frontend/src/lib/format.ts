@@ -6,7 +6,7 @@ export const num = (value: number | null | undefined, digits = 0): string =>
   value == null || Number.isNaN(value) ? DASH : value.toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
 export const pct = (value: number | null | undefined, digits = 1): string =>
-  value == null || Number.isNaN(value) ? DASH : `${(value * 100).toFixed(digits)} %`;
+  value == null || Number.isNaN(value) ? DASH : `${(value * 100).toFixed(digits)}%`;
 
 export const us = (value: number | null | undefined, digits = 1): string => (value == null ? DASH : `${value.toFixed(digits)} µs`);
 
@@ -33,17 +33,4 @@ export const timeAgo = (iso: string): string => {
   return `${Math.round(hours / 24)} d ago`;
 };
 
-export const METHOD_LABELS: Record<string, string> = {
-  static: "Static (train-once)",
-  incremental: "Incremental (no detection)",
-  adaptive: "Adaptive pipeline",
-  arf: "Adaptive Random Forest [20]",
-  periodic: "Periodic retraining",
-  no_change: "Repeat last label (reference)",
-  srp: "Streaming Random Patches",
-  lev_bag: "Leveraging bagging",
-  joint: "Review's rules (R1–R5)",
-  effort: "New controller (ours)",
-};
-
-export const methodLabel = (method: string): string => METHOD_LABELS[method] ?? method;
+export { METHOD_LABELS, methodLabel } from "./names";

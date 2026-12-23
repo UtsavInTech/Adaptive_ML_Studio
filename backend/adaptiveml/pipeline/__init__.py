@@ -37,8 +37,8 @@ class MethodSpec:
 
 # Work recorded per row by the effort path (`row_counts`), read by the effort controller's cost model.
 (C_TRANSFORM, C_STATS, C_RANK, C_SELECT, C_DETECT, C_UPDATE, C_UPDATE_FEATURES, C_SPLIT_FEATURES,
- C_REPLACEMENT, C_REPLACEMENT_FEATURES, C_REPLACEMENT_PREDICT) = range(11)
-N_COUNTS = 11
+ C_REPLACEMENT, C_REPLACEMENT_FEATURES, C_REPLACEMENT_PREDICT, C_REGRADE, C_REGRADE_FEATURES) = range(13)
+N_COUNTS = 13
 
 
 @dataclass
@@ -56,6 +56,8 @@ class Levers:
     switch_window: int = 20
     delay_aware: bool = False       # D3 (detector mute)
     race_only: bool = False         # D3 variant (post hoc): a replacement must beat the old model
+    arrival_grading: bool = False   # E1: grade the current model when a label arrives
+    race_extra: int = 0             # E2: rows a replacement gets beyond the timeout, to fill its race window
     stats_rate: float = 1.0         # 1/s
     rank_rate: float = 1.0          # 1/r
     easy_rate: float = 1.0          # 1/m
@@ -123,12 +125,17 @@ class MethodPipeline:
         label_delay: int = 0,
         label_coverage: float = 1.0,
         label_seed: int = 0,
+        label_delay_s: float | None = None,
+        clock: Callable[[], float] | None = None,
     ):
         cfg = spec.pipeline
         # Delayed / partial labels (after warm-up): a row's label reaches the pipeline `label_delay`
         # rows after its prediction, and only for a `label_coverage` share of rows. Which rows get a
         # label is drawn from `label_seed`, the same for every method of a trial.
-        self.delayed = label_delay > 0 or label_coverage < 1.0
+        self.delayed = label_delay > 0 or label_coverage < 1.0 or label_delay_s is not None
+        self._delay_s, self._clock = label_delay_s, clock  # label delay in recorded time instead of rows
+        self._served_at: deque = deque()  # (row, time) of rows whose labels are not due yet
+        self._last_due = -1
         self._delay, self._coverage = label_delay, label_coverage
         self._label_rng = random.Random(label_seed)
         self._pending: deque = deque()
@@ -216,6 +223,16 @@ class MethodPipeline:
         t6 = now()
         return y_pred, t6 - t0, (t1 - t0, t2 - t1, t3 - t2, t4 - t3, t5 - t4, t6 - t5)
 
+    def _due(self, i: int) -> int:
+        """The newest row whose label has had time to arrive when row i is served."""
+        if self._delay_s is None:
+            return i - self._delay
+        now, served = self._clock(), self._served_at
+        served.append((i, now))
+        while served[0][1] <= now - self._delay_s:
+            self._last_due = served.popleft()[0]
+        return self._last_due
+
     def _process_delayed(self, i: int, x: dict, y):
         """Predict row i now; detect, adapt and learn on the labels that arrive this row.
 
@@ -240,7 +257,7 @@ class MethodPipeline:
             pending.append((i, x, imputed, scaled, y_pred, y))
         revealed = self.revealed = []
         detect = adapt = 0
-        due = i - self._delay
+        due = self._due(i)
         while pending and pending[0][0] <= due:
             j, xj, imputed_j, scaled_j, pred_j, y_j = pending.popleft()
             a = now()
@@ -607,11 +624,14 @@ class MethodPipeline:
             revealed = self.revealed = []
             labels = self.revealed_labels = []
             detect = adapt = 0
-            due = i - self._delay
-            mute_before = self.last_adaptation if lv.delay_aware and self.last_adaptation is not None else -1
+            due = self._due(i)
+            mute = lv.delay_aware and not lv.arrival_grading  # E1 grades the current model: nothing stale to mute
+            mute_before = self.last_adaptation if mute and self.last_adaptation is not None else -1
             while pending and pending[0][0] <= due:
                 j, xj, imputed_j, scaled_j, pred_j, y_j = pending.popleft()
                 a = now()
+                if lv.arrival_grading:
+                    pred_j, scaled_j = self._regrade(xj, scaled_j)
                 if self.detector is not None:
                     if j < mute_before:
                         lv.muted_labels += 1  # D3: predicted by the model an adaptation replaced
@@ -623,7 +643,7 @@ class MethodPipeline:
                         if signal:
                             self._on_signal(i, signal, increased)
                             adapt += now() - b
-                        if lv.delay_aware and self.last_adaptation is not None:
+                        if mute and self.last_adaptation is not None:
                             mute_before = self.last_adaptation
                 revealed.append(pred_j == y_j)
                 labels.append(y_j)
@@ -648,6 +668,21 @@ class MethodPipeline:
                 self._end_warmup(i)
         t6 = now()
         return y_pred, t6 - t0, (t1 - t0, t2 - t1, t3 - t2, t4 - t3, t5 - t4, t6 - t5)
+
+    def _regrade(self, x: dict, scaled: dict):
+        """E1: what the current model says about a row whose label has just arrived, before it learns
+        the row. Inputs the row was not preprocessed for (the model changed since) are computed now, so
+        the models do not learn zeros in their place. Returns the grade and the completed row."""
+        active, counts = self.active, self.row_counts
+        needed = active.features if self.background is None else (*active.features, *self.background.features)
+        missing = tuple({f: None for f in needed if f not in scaled})
+        if missing:
+            scaled = scaled | self.pre.transform(x, missing)[1]
+            counts[C_TRANSFORM] += len(missing)
+        counts[C_REGRADE] += 1
+        counts[C_REGRADE_FEATURES] += len(active.features)
+        guess = active.model.predict_one({f: scaled[f] for f in active.features})
+        return (self._fallback_label() if guess is None else guess), scaled
 
     def _learn_effort(self, i: int, x: dict, imputed: dict, scaled: dict, xa: dict | None, y, pred) -> None:
         """`_learn` with the levers, once the row's label is known:
@@ -763,7 +798,7 @@ class MethodPipeline:
         counts[C_REPLACEMENT] += 1
         counts[C_REPLACEMENT_FEATURES] += len(bg.features)
         if self.pending_since is not None:
-            if lv.race_only and bg.trained_on >= self._adapt_cfg.background_timeout:
+            if lv.race_only and bg.trained_on >= self._adapt_cfg.background_timeout + lv.race_extra:
                 self.background, self.pending_since = None, None
                 self.emit(i, "background_discarded", reason="the replacement never beat the active model", model_version=bg.version)
             elif not lv.race_only and bg.trained_on >= self._adapt_cfg.background_min_samples:

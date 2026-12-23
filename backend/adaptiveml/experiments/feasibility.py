@@ -345,8 +345,8 @@ def main() -> None:
     report = run_checks(only)
     out = args.out / datetime.now().strftime("%Y%m%d-%H%M%S")
     out.mkdir(parents=True, exist_ok=True)
-    (out / "feasibility.json").write_text(json.dumps(report, indent=2, default=str))
-    (out / "feasibility.md").write_text(to_markdown(report))
+    (out / "feasibility.json").write_text(json.dumps(report, indent=2, default=str), encoding="utf-8")
+    (out / "feasibility.md").write_text(to_markdown(report), encoding="utf-8")
     print(f"\nResult: {'PASS' if report['all_passed'] else 'FAIL'} — written to {out}")
 
 

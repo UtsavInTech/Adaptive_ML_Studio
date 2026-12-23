@@ -205,7 +205,7 @@ def main():
     print("Writing the chronological stream …", flush=True)
     out_path, schedule = write_stream(raw_dir, out_dir, header, arrays, order)
     schedule_path = out_dir / "schedule.json"
-    schedule_path.write_text(json.dumps(schedule, indent=1) + "\n")
+    schedule_path.write_text(json.dumps(schedule, indent=1) + "\n", newline="\n")
     got = {"sha256": sha256(out_path), "schedule_sha256": sha256(schedule_path)}
     print(f"Prepared {schedule['rows']:,} rows → {out_path}")
     for key, value in got.items():

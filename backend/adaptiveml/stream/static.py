@@ -31,7 +31,7 @@ def catalog() -> list[dict]:
     path = DATA_ROOT / "catalog.json"
     if not path.exists():
         return []
-    entries = json.loads(path.read_text())
+    entries = json.loads(path.read_text(encoding="utf-8"))
     return [dict(entry, available=_path(entry).is_file()) for entry in entries]
 
 

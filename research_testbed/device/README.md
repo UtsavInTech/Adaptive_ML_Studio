@@ -71,7 +71,7 @@ scp pi@raspberrypi.local:~/adaptiveml/research_testbed/device/out/device-*.tar.g
 backend/.venv/bin/python research_testbed/device/import_bundle.py device-<date>-<time>.tar.gz
 ```
 
-Open the Studio → **Testbed → Real device**. Device runs carry a "measured on Raspberry Pi …" tag.
+Open the app → **Advanced → Network testbed → Real device**. Device runs carry a "measured on Raspberry Pi …" tag.
 
 ## What the run does
 

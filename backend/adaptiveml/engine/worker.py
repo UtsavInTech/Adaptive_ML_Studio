@@ -66,7 +66,9 @@ def build_extras(ctx) -> dict:
             info["detector"] = {"width": p.detector.width, "error_estimate": round(p.detector.estimation, 5)}
         governor = ctx.governors.get(p.name)
         if governor is not None:
-            info["governor"] = {"constrained": governor.constrained, "budget_us": round(governor.budget_ns / 1e3, 2)}
+            # The rules (R1-R5) and the effort controller name their limit differently, and may have none.
+            limit = governor.budget_ns if hasattr(governor, "budget_ns") else governor.cpu_budget_ns
+            info["governor"] = {"constrained": governor.constrained, "budget_us": None if limit is None else round(limit / 1e3, 2)}
         methods[p.name] = info
     variant = scenario.current_variant
     return {
@@ -82,8 +84,10 @@ def build_extras(ctx) -> dict:
 
 def live_worker(cfg_json: str, name: str, out, commands) -> None:
     from adaptiveml.engine import run_trial
+    from adaptiveml.engine.steady import keep_full_speed
     from adaptiveml.results import ExperimentBundle, utc_now, write_trial
 
+    keep_full_speed()
     publisher = _Publisher(out)
     cfg = TrialConfig.model_validate_json(cfg_json)
     started = utc_now()

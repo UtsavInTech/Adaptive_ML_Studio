@@ -86,6 +86,8 @@ class StreamConfig(_Frozen):
     rate_scale: float = Field(default=1.0, gt=0, description="speed-up applied to the recorded arrival rate")
     # Labels in deployment come late, or only for some rows. Warm-up rows are always labelled at once.
     label_delay: int = Field(default=0, ge=0, description="rows between a prediction and its label")
+    label_delay_s: float | None = Field(
+        default=None, gt=0, description="seconds, by the dataset's own timestamps, between a prediction and its label")
     label_coverage: float = Field(default=1.0, gt=0, le=1, description="share of rows whose label ever arrives")
 
     @model_validator(mode="after")
@@ -104,6 +106,8 @@ class StreamConfig(_Frozen):
             raise ValueError("dataset and injection fields are only valid for CSV replay")
         if self.scenario != "csv" and (self.start or self.arrival != "constant"):
             raise ValueError("start and recorded arrival are only valid for dataset replay")
+        if self.label_delay_s is not None and (self.label_delay or self.scenario != "csv"):
+            raise ValueError("label_delay_s needs dataset replay, and replaces label_delay")
         positions = [d.position for d in self.drifts]
         if any(b <= a for a, b in zip(positions, positions[1:])):
             raise ValueError("drift positions must be strictly increasing")
@@ -308,6 +312,13 @@ class EffortConfig(_Frozen):
     delay_race_only: bool = Field(
         default=False, description="POST HOC (added after the Wednesday delay run): with delayed labels, a replacement "
         "replaces the old model only once it beats it on the last switch_window arrived labels; discarded otherwise")
+    arrival_grading: bool = Field(
+        default=False, description="E1: when a delayed label arrives, grade the current model on that row before learning "
+        "it, instead of the prediction made when the row was served; drift, activity and the race read this grade")
+    horizon_race: bool = Field(
+        default=False, description="E2: with delayed labels, a replacement takes over only if it beats the current model "
+        "over as many arrived labels as fall within the delay (switch_window to race_window_max); discarded otherwise")
+    race_window_max: int = Field(default=2_000, ge=1, description="E2: longest race, in arrived labels")
 
     @model_validator(mode="after")
     def _coherent(self) -> EffortConfig:
@@ -364,6 +375,24 @@ class ProfileConfig(_Frozen):
     budgets: ResourceBudgets = Field(default_factory=ResourceBudgets)
 
 
+class ReviewConfig(_Frozen):
+    """Human confirmations by one person (adaptiveml.review). Off unless a trial sets `review`. Times
+    are seconds by the dataset's own timestamps, so the stream must set label_delay_s."""
+
+    policy: Literal["groups", "unlike", "alerts", "random"] = "groups"
+    per_hour: float = Field(default=60, gt=0, description="questions one person is asked, on average at most")
+    burst: int = Field(default=5, ge=1, description="unused questions that can be saved up")
+    answer_time: float = Field(default=30, ge=0, description="seconds per answer; one question at a time")
+    max_waiting: int = Field(default=3, ge=1, description="no new question while this many are unanswered")
+    pick: float = Field(default=0.05, gt=0, le=1, description="random choices: chance of asking about an eligible row")
+    radius: float = Field(default=0.5, gt=0, description="largest distance at which two rows count as alike")
+    group_size: int = Field(default=20, ge=1, description="groups: alike unknown rows needed before asking")
+    hold: float = Field(default=1.5, gt=0, description="how long an answer is used, in label delays")
+    known_rows: int = Field(default=256, ge=1)
+    recent_rows: int = Field(default=100, ge=1)
+    memory_rows: int = Field(default=256, ge=1)
+
+
 class TrialConfig(_Frozen):
     seed: int = 42
     stream: StreamConfig = Field(default_factory=StreamConfig)
@@ -372,9 +401,12 @@ class TrialConfig(_Frozen):
     evaluation: EvaluationConfig = Field(default_factory=EvaluationConfig)
     profile: ProfileConfig = Field(default_factory=ProfileConfig)
     controller: ControllerConfig = Field(default_factory=ControllerConfig)
+    review: ReviewConfig | None = Field(default=None, description="human confirmations on top of every method")
 
     @model_validator(mode="after")
     def _consistent(self) -> TrialConfig:
+        if self.review is not None and (self.stream.label_delay_s is None or self.stream.label_coverage != 1.0):
+            raise ValueError("review needs label_delay_s, and a label for every row")
         if not self.methods:
             raise ValueError("at least one method is required")
         if len(set(self.methods)) != len(self.methods):

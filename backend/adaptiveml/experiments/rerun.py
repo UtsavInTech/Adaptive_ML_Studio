@@ -58,7 +58,7 @@ def rerun_experiment(
         "note": "Re-run at max speed in fresh processes. Timings are expected to differ; predictions should be "
         "identical unless a measured-time resource budget made behaviour timing-dependent.",
     }
-    (bundle.dir / "manifest.json").write_text(json.dumps(manifest, indent=2, default=str))
+    (bundle.dir / "manifest.json").write_text(json.dumps(manifest, indent=2, default=str), encoding="utf-8")
     if on_progress is not None:
         on_progress({"experiment_id": bundle.id, "done": len(compared), "total": len(trials), "trial": None})
     return manifest

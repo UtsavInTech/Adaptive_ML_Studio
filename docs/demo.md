@@ -1,3 +1,5 @@
+> **Superseded.** This script describes the app before December 2026. Use [presentation_guide.md](presentation_guide.md).
+
 # Panel demonstration (3–5 minutes)
 
 The demo shows one causal chain on one screen and one timeline:

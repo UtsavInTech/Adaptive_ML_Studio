@@ -45,8 +45,7 @@ export function css(name: string, fallback = "#888"): string {
 }
 
 export const methodColor = (method: string): string =>
-  ({ static: css("--static"), adaptive: css("--adaptive"), incremental: css("--incremental"), arf: css("--arf") })[method] ??
-  css("--accent");
+  ["static", "incremental", "effort", "adaptive", "joint", "arf"].includes(method) ? css(`--${method}`) : css("--muted");
 
 const markerColor = (kind: Marker["kind"]): string =>
   ({ true: css("--drift"), detected: css("--detect"), adaptation: css("--adapt"), budget: css("--warn") })[kind];

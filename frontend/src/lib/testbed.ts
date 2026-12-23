@@ -66,7 +66,7 @@ export function formIssues(form: TestbedForm, rows: number): string[] {
   if (!form.tiers.length) out.push("Choose at least one device tier.");
   if (!form.seeds.length) out.push("Give at least one seed, as whole numbers separated by commas.");
   if (!whole(form.labelDelay) || form.labelDelay < 0) out.push("The label delay must be a whole number of rows, 0 or more.");
-  if (!(form.labelCoverage > 0 && form.labelCoverage <= 1)) out.push("Label coverage must be above 0 % and at most 100 %.");
+  if (!(form.labelCoverage > 0 && form.labelCoverage <= 1)) out.push("Label coverage must be above 0% and at most 100%.");
   if (form.arrival === "recorded" && !(form.rateScale > 0)) out.push("The speed-up must be above 0.");
   if (!form.name.trim()) out.push("Give the run a name.");
   return out;
@@ -119,6 +119,15 @@ export type TestbedRow = {
   memoryBudgetMib: number | null;
 };
 
+/** Whether a run's times may be held against the simulated limits. Those limits are microseconds of the
+ *  computer the main results were measured on (an Apple M1); the same work takes another computer more
+ *  or less time, so there "over the limit" would say something about the computer, not the method.
+ *  Device runs, and rehearsals of them, set their own limits from the machine they run on. */
+export function limitApplies(manifest: Pick<Manifest, "name" | "environment" | "provenance">): boolean {
+  if (manifest.provenance?.device_model || manifest.name.startsWith("Device run")) return true;
+  return /Apple M1\b/.test(String(manifest.environment?.cpu ?? manifest.provenance?.measured_on ?? ""));
+}
+
 export const hasTestbedFields = (summary: MethodSummary | undefined): boolean =>
   !!summary && (summary.stream_scores_after_warmup != null || summary.cost_terms_us_per_row != null || summary.attack_periods != null);
 
@@ -165,7 +174,7 @@ export function testbedRows(manifest: Manifest, trials: Record<string, TrialData
       });
     }
   }
-  const order = ["no_change", "static", "incremental", "adaptive", "joint", "arf", "srp", "lev_bag"];
+  const order = ["no_change", "static", "incremental", "adaptive", "joint", "effort", "arf", "srp", "lev_bag"];
   const tierOrder = ["standard", "small_sim", "micro_sim", "memory_sim"];
   const rank = (list: string[], v: string) => (list.indexOf(v) < 0 ? list.length : list.indexOf(v));
   return out.sort((a, b) => rank(order, a.method) - rank(order, b.method) || rank(tierOrder, a.tier) - rank(tierOrder, b.tier) || a.seed - b.seed);

@@ -5,7 +5,7 @@
  *   how   — how *this project* measures or computes it (with a formula when there is one)
  *   why   — why it matters for the research
  *
- * `pending` marks measures whose final definition is a team decision; the UI must say so rather
+ * `pending` marks measures without one agreed definition; the UI must say so rather
  * than imply a settled result.
  */
 
@@ -190,20 +190,20 @@ export const EXPLANATIONS = {
     term: "Recovery measure",
     what: "How long it takes accuracy to return to roughly its pre-drift level.",
     how: "Shown as a reference computation: samples until windowed accuracy comes back within a tolerance of the pre-drift level and stays there.",
-    pending: "The final recovery and stability definition is pending the team's decision, so this is reported as a reference computation, not as a result.",
+    pending: "There is no single agreed definition, so the parts are shown separately and nothing is concluded from them.",
     why: "It is the natural way to express how quickly adaptation takes effect — once the team fixes the definition.",
   },
   stability: {
     term: "Accuracy stability",
     what: "How steady accuracy stays as the data changes.",
     how: "Reported through measured quantities: accuracy before the drift, the lowest point after it, and accuracy after adaptation.",
-    pending: "No single formula is claimed: the definition is a team decision.",
+    pending: "There is no single formula for this, so the parts are shown separately.",
     why: "It is the title concept of the project, kept as measurements until the team agrees on the formula.",
   },
   overhead: {
     term: "Computational overhead",
     what: "The extra computation that continuous adaptation costs.",
-    pending: "Definition pending the team's decision. Candidate measurements: CPU time per sample, or the adaptive pipeline's processing time minus the static baseline's.",
+    pending: "There is no single agreed formula. Two measurements are recorded: processor time per sample, and the adaptive pipeline's time minus the static baseline's.",
     why: "The review paper asks for accuracy and cost together; the platform records both candidates so either definition can be computed later.",
   },
 
@@ -334,7 +334,7 @@ export const EXPLANATIONS = {
     what: "The same scores, measured over three stretches of rows around the change.",
     how: "Before: the rows just ahead of the change. During: from the first changed row until a settling period after the change is complete. After: the rows that follow. Every method is scored over exactly the same rows.",
     why: "One overall accuracy hides what happens at the change. These three numbers show how far a method falls and whether it comes back.",
-    pending: "The window sizes are configurable reference values; which definition to adopt is a decision for the research team.",
+    pending: "The window sizes are our choice and can be changed.",
   },
   controlRun: {
     term: "Control run",
@@ -389,7 +389,7 @@ export const EXPLANATIONS = {
     what: "A set of resource budgets that stands for a class of device: CPU time per row, a per-row deadline and a model-memory limit.",
     how: "The budgets are enforced in software on this computer. No slower processor is emulated, and the values are placeholders until the research team sets them.",
     why: "It shows how a method behaves when it must stay within a smaller device's limits. Results under a simulated tier are not measurements on that device.",
-    pending: "Every budget except Standard's is a placeholder awaiting a decision from the research team.",
+    pending: "Every limit except Standard's is our own assumption, not a real device's.",
   },
   labelDelay: {
     term: "Label delay and coverage",

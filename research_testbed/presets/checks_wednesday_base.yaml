@@ -1,0 +1,19 @@
+# Human confirmations (adaptiveml.review) on incremental learning. wednesday, labels 1 hour late.
+# Tuesday and Wednesday are development days. Tiers are SIMULATED with PLACEHOLDER budgets.
+name: Checks base wednesday h1
+base:
+  seed: 11
+  methods: [incremental]
+  stream:
+    scenario: csv
+    dataset: cicids2017
+    noise: 0
+    start: 693702
+    length: 300000
+    label_delay_s: 3600
+  evaluation:
+    warmup: 1000
+profiles:
+- small_sim
+seeds:
+- 11

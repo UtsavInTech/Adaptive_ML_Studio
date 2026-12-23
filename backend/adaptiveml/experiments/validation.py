@@ -264,9 +264,9 @@ def main() -> None:
     report = run_validation()
     out = args.out / datetime.now().strftime("%Y%m%d-%H%M%S")
     out.mkdir(parents=True, exist_ok=True)
-    (out / "check4b.json").write_text(json.dumps(report, indent=2, default=str))
+    (out / "check4b.json").write_text(json.dumps(report, indent=2, default=str), encoding="utf-8")
     md = to_markdown(report)
-    (out / "check4b.md").write_text(md)
+    (out / "check4b.md").write_text(md, encoding="utf-8")
     print(md)
     print(f"\nWritten to {out}")
 

@@ -3,7 +3,7 @@
     backend/.venv/bin/python research_testbed/device/import_bundle.py device-20261112-101500.tar.gz
 
 The bundle is the .tar.gz that run_on_device.py wrote. Its runs are copied into results/experiments,
-where the Studio lists them (Testbed → Real device). The calibration, device record and summary go
+where the Studio lists them (Advanced → Network testbed → Real device). The calibration, device record and summary go
 to research_testbed/results/device/<tag>/. Nothing existing is overwritten.
 
 The archive is treated as untrusted: only plain files with expected names are written, and only
@@ -97,7 +97,7 @@ def main() -> None:
     for run_id in done["runs"]:
         print(f"  results/experiments/{run_id}")
     print(f"Summary, calibration and device record: {done['extras']}")
-    print("Open the Studio → Testbed → Real device.")
+    print("Open the app → Advanced → Network testbed → Real device.")
 
 
 if __name__ == "__main__":

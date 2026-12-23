@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Manifest } from "./api";
 import { parseHash, href } from "./router";
-import { aboutDuration, actionWords, buildConfig, estimateSeconds, formIssues, parseSeeds, testbedRows, trialCount, type TestbedForm } from "./testbed";
+import { aboutDuration, actionWords, buildConfig, estimateSeconds, formIssues, parseSeeds, testbedRows, trialCount, type TestbedForm, limitApplies } from "./testbed";
 
 const FORM: TestbedForm = {
   dataset: "cicids2017", start: 693_702, length: 30_000, sliceLabel: "Wednesday DoS attacks",
@@ -89,5 +89,15 @@ describe("testbed routes", () => {
   it("round-trips the page and a report", () => {
     expect(parseHash("#/testbed")).toEqual({ page: "testbed" });
     expect(parseHash(href({ page: "testbed", report: "protocol-quick" }))).toEqual({ page: "testbed", report: "protocol-quick" });
+  });
+});
+
+describe("time limits", () => {
+  const run = (cpu: string, name = "Quick test", device: string | null = null) => ({ name, environment: { cpu }, provenance: { device_model: device } }) as unknown as Manifest;
+  it("apply to runs from the computer they were set on, and to device runs, which set their own", () => {
+    expect(limitApplies(run("Apple M1"))).toBe(true);
+    expect(limitApplies(run("Intel(R) Core(TM) i7-14650HX"))).toBe(false);
+    expect(limitApplies(run("Cortex-A72", "x", "Raspberry Pi 4 Model B"))).toBe(true);
+    expect(limitApplies(run("Intel(R) Core(TM) i7-14650HX", "Device run rehearsal-1 — references"))).toBe(true);
   });
 });

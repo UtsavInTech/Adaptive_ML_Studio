@@ -177,9 +177,9 @@ def main() -> None:
     report = run_benchmark(reps=args.reps, length=args.length, drift_at=args.drift_at, seed=args.seed)
     out = args.out / datetime.now().strftime("%Y%m%d-%H%M%S")
     out.mkdir(parents=True, exist_ok=True)
-    (out / "benchmark.json").write_text(json.dumps(report, indent=2))
+    (out / "benchmark.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     md = to_markdown(report)
-    (out / "benchmark.md").write_text(md)
+    (out / "benchmark.md").write_text(md, encoding="utf-8")
     print(md)
     print(f"\nWritten to {out}")
 

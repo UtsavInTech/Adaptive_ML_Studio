@@ -81,7 +81,7 @@ def _write_csv(path: Path, rows: list[dict]) -> None:
     fields: list[str] = []
     for row in rows:
         fields.extend(k for k in row if k not in fields)
-    with path.open("w", newline="") as f:
+    with path.open("w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=fields)
         writer.writeheader()
         writer.writerows(rows)
@@ -96,7 +96,7 @@ def _write_outcomes(path: Path, result) -> None:
         columns[f"{method}_service_ns"] = np.frombuffer(rec.service_ns, dtype=np.int64)
     if result.response_ns is not None:
         columns["response_ns"] = np.frombuffer(result.response_ns, dtype=np.int64)
-    with gzip.open(path, "wt", newline="") as f:
+    with gzip.open(path, "wt", newline="", encoding="utf-8") as f:
         writer = csv.writer(f)
         writer.writerow(columns)
         writer.writerows(zip(*(c.tolist() for c in columns.values())))
@@ -114,10 +114,10 @@ def write_trial(result, trial_dir: Path) -> dict:
         "timing": result.timing,
         "summaries": result.summaries,
     }
-    (trial_dir / "summary.json").write_text(json.dumps(summary, indent=2, default=str))
+    (trial_dir / "summary.json").write_text(json.dumps(summary, indent=2, default=str), encoding="utf-8")
     _write_csv(trial_dir / "blocks.csv", [r for blocks in result.blocks.values() for r in blocks])
     _write_csv(trial_dir / "engine_blocks.csv", result.engine_blocks)
-    with (trial_dir / "events.jsonl").open("w") as f:
+    with (trial_dir / "events.jsonl").open("w", encoding="utf-8") as f:
         for event in result.events:
             f.write(json.dumps(event, default=str) + "\n")
     if any(len(r.outcomes) for r in result.recorders.values()):
@@ -173,7 +173,7 @@ class ExperimentBundle:
         self.environment = capture_environment()
         self.trials: list[dict] = []
         self.extra: dict = {}  # run-level facts for the manifest, e.g. how many trials ran in parallel
-        (self.dir / "config.resolved.yaml").write_text(yaml.safe_dump(config_payload, sort_keys=False))
+        (self.dir / "config.resolved.yaml").write_text(yaml.safe_dump(config_payload, sort_keys=False), encoding="utf-8")
         self.write_manifest("running")
 
     def trial_dir(self, trial_id: str) -> Path:
@@ -213,14 +213,14 @@ class ExperimentBundle:
             "trials": self.trials,
             "note": NOTE,
         }
-        (self.dir / "manifest.json").write_text(json.dumps(manifest, indent=2, default=str))
+        (self.dir / "manifest.json").write_text(json.dumps(manifest, indent=2, default=str), encoding="utf-8")
         return manifest
 
     def finish(self, status: str, error: str | None = None) -> dict:
         manifest = self.write_manifest(status, error, finished=utc_now())
         index = self.root / "index.csv"
         new_file = not index.exists()
-        with index.open("a", newline="") as f:
+        with index.open("a", newline="", encoding="utf-8") as f:
             writer = csv.DictWriter(f, fieldnames=INDEX_FIELDS)
             if new_file:
                 writer.writeheader()
@@ -244,7 +244,7 @@ def list_experiments(root: Path | None = None) -> list[dict]:
     manifests = []
     for path in (root or experiments_dir()).glob("*/manifest.json"):
         try:
-            manifests.append(json.loads(path.read_text()))
+            manifests.append(json.loads(path.read_text(encoding="utf-8")))
         except (OSError, json.JSONDecodeError):
             continue
     return sorted(manifests, key=lambda m: m.get("id") or "", reverse=True)
@@ -255,7 +255,7 @@ def experiment_path(experiment_id: str, root: Path | None = None) -> Path:
 
 
 def load_manifest(experiment_id: str, root: Path | None = None) -> dict:
-    return json.loads((experiment_path(experiment_id, root) / "manifest.json").read_text())
+    return json.loads((experiment_path(experiment_id, root) / "manifest.json").read_text(encoding="utf-8"))
 
 
 def trial_path(experiment_id: str, trial_id: str, root: Path | None = None) -> Path:
@@ -263,12 +263,12 @@ def trial_path(experiment_id: str, trial_id: str, root: Path | None = None) -> P
 
 
 def load_trial_summary(experiment_id: str, trial_id: str, root: Path | None = None) -> dict:
-    return json.loads((trial_path(experiment_id, trial_id, root) / "summary.json").read_text())
+    return json.loads((trial_path(experiment_id, trial_id, root) / "summary.json").read_text(encoding="utf-8"))
 
 
 def load_events(experiment_id: str, trial_id: str, root: Path | None = None) -> list[dict]:
     path = trial_path(experiment_id, trial_id, root) / "events.jsonl"
-    return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
 def _number(value: str):
@@ -286,7 +286,7 @@ def _number(value: str):
 
 
 def load_blocks(experiment_id: str, trial_id: str, root: Path | None = None) -> list[dict]:
-    with (trial_path(experiment_id, trial_id, root) / "blocks.csv").open() as f:
+    with (trial_path(experiment_id, trial_id, root) / "blocks.csv").open(encoding="utf-8") as f:
         return [{k: _number(v) for k, v in row.items()} for row in csv.DictReader(f)]
 
 

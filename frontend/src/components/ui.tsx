@@ -60,13 +60,13 @@ export function ProvenanceBadge({
   kind, detail,
 }: { kind: "measured" | "simulated" | "synthetic" | "real" | "injected" | "placeholder"; detail?: string }) {
   const text = {
-    measured: "Measured on this machine",
-    simulated: "Simulated edge — not edge hardware",
+    measured: "Measured on this computer",
+    simulated: "Simulated device",
     synthetic: "Synthetic data",
     real: "Real data",
     // Real rows with one change added at a known position: never to be read as plain real data.
     injected: "Real data + controlled drift",
-    placeholder: "Placeholder budgets",
+    placeholder: "Simulated device, limits assumed",
   }[kind];
   const explain: ExplainId | undefined =
     kind === "simulated" || kind === "placeholder" ? "edge" : kind === "measured" ? "provenance" : kind === "injected" ? "injectedDrift" : undefined;

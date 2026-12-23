@@ -1,0 +1,23 @@
+# Late-label repairs E1/E2 of the effort controller. Tuesday, label delay 1,000 rows.
+# Tuesday is the development slice. Tiers are SIMULATED with PLACEHOLDER budgets.
+name: Late labels, Tuesday, keep
+base:
+  seed: 11
+  methods: [effort]
+  stream:
+    scenario: csv
+    dataset: cicids2017
+    noise: 0
+    start: 371624
+    length: 300000
+    label_delay: 1000
+  evaluation:
+    warmup: 1000
+  controller:
+    rules: [R3, R5]
+    effort:
+      arrival_grading: true
+profiles:
+- small_sim
+seeds:
+- 11

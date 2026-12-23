@@ -31,7 +31,7 @@ function describe(config: Record<string, unknown> | undefined): { k: string; v: 
   if (methods?.length) out.push({ k: "Methods compared", v: methods.join(", ") });
   if (profiles?.length) out.push({ k: "Resource profiles", v: profiles.join(", ") });
   if (stream.length != null) out.push({ k: "Samples per trial", v: Number(stream.length).toLocaleString() });
-  if (stream.noise != null) out.push({ k: "Label noise", v: `${(Number(stream.noise) * 100).toFixed(0)} % of labels flipped` });
+  if (stream.noise != null) out.push({ k: "Label noise", v: `${(Number(stream.noise) * 100).toFixed(0)}% of labels flipped` });
   if (drifts?.length) {
     out.push({
       k: drifts.length === 1 ? "Concept change" : "Concept changes",
@@ -97,9 +97,8 @@ export default function Experiments() {
   return (
     <div className="page experiments-workspace">
       <header className="lab-heading">
-        <span className="eyebrow">Research workspace / Experiments</span>
-        <h1>Experiments</h1>
-        <p>Understand what happens when data changes. Set up a fair comparison, then explore accuracy, recovery, and cost.</p>
+        <h1>Compare methods on small datasets</h1>
+        <p>Run several methods on the same data, with a change added on purpose, and compare how they cope and what they cost. Every saved run, from any page, is listed here too.</p>
       </header>
       {/* What is running comes first: nobody should have to scroll past a form to find out. */}
       <div ref={boardRef} className="board-slot" hidden={!job}>{job && <ExperimentBoard job={job} />}</div>
@@ -205,7 +204,7 @@ export default function Experiments() {
           ) : manifests.length === 0 ? (
             <EmptyState
               title="No runs recorded yet"
-              hint="Run an experiment above to compare methods, or start the guided demo on the Live screen — every run is saved automatically, with the settings needed to reproduce it."
+              hint="Run an experiment above to compare methods, or start the demo — every run is saved automatically, with the settings needed to reproduce it."
             />
           ) : (
             <div className="list">

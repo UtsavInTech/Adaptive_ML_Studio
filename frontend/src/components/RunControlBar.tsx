@@ -63,7 +63,7 @@ export default function RunControlBar(props: Props) {
             {Object.entries(props.profiles).map(([key, profile]) => (
               <option key={key} value={key}>
                 {profile.label}
-                {profile.placeholder ? " (placeholder budgets)" : ""}
+                {profile.placeholder ? " (limits assumed)" : ""}
               </option>
             ))}
           </select>

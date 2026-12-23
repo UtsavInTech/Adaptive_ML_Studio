@@ -1,0 +1,9 @@
+# The held-out test repeated on a second computer (small device only, one seed), to see whether the
+# time saving depends on the computer. Same rows, warm-up and settings as heldout_friday_*.yaml.
+name: "Second computer, friday"
+base:
+  methods: [incremental, joint, effort]
+  stream: {scenario: csv, dataset: cicids2017, noise: 0, start: 1552419, length: 547557}
+  evaluation: {warmup: 1000}
+profiles: [small_sim]
+seeds: [11]

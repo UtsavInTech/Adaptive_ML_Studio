@@ -335,7 +335,7 @@ export default function ExperimentDetail({ id, trial }: { id: string; trial?: st
   const job = store.job;
   return (
     <div className={`page experiment-results results-${view}`}>
-      <a className="results-back" href={isTestbed ? "#/testbed" : "#/experiments"}>{isTestbed ? "← Research testbed" : "← Experiment workspace"}</a>
+      <a className="results-back" href={isTestbed ? "#/testbed" : "#/experiments"}>{isTestbed ? "← Network testbed" : "← All saved runs and small datasets"}</a>
       <Panel
         title={manifest.name}
         sub={manifest.kind}
@@ -352,7 +352,7 @@ export default function ExperimentDetail({ id, trial }: { id: string; trial?: st
           <Badge tone={manifest.status === "completed" ? "ok" : manifest.status === "error" ? "error" : "warn"}>{manifest.status}</Badge>
           {manifest.provenance.device_model
             ? <span className="tag real" title={manifest.provenance.measured_on}>Measured on a real device · {manifest.provenance.device_model}</span>
-            : <ProvenanceBadge kind="measured" detail={manifest.provenance.measured_on} />}
+            : <span className="tag">Measured on {manifest.provenance.measured_on}</span>}
           {manifest.provenance.simulated_profiles.length > 0 && <ProvenanceBadge kind="simulated" detail={manifest.provenance.simulated_profiles.join(", ")} />}
           {manifest.provenance.placeholder_budgets && <ProvenanceBadge kind="placeholder" />}
           <ProvenanceBadge kind={manifest.provenance.injected_drift ? "injected" : manifest.provenance.real_data ? "real" : "synthetic"} />
@@ -370,7 +370,7 @@ export default function ExperimentDetail({ id, trial }: { id: string; trial?: st
       </Panel>
 
       <nav className="workspace-nav results-nav" aria-label="Result views">
-        {[...(isTestbed ? [{ id: "testbed", title: "Testbed measures" }] : []), { id: "overview", title: "Overview" }, ...(hasPhases ? [{ id: "change", title: "Response to change" }] : []), { id: "resources", title: "Processing & resources" }, { id: "trial", title: "Trial explorer" }].map((item) =>
+        {[...(isTestbed ? [{ id: "testbed", title: "Results" }] : []), { id: "overview", title: "Overview" }, ...(hasPhases ? [{ id: "change", title: "Response to change" }] : []), { id: "resources", title: "Processing & resources" }, { id: "trial", title: "Trial explorer" }].map((item) =>
           <button key={item.id} type="button" aria-current={view === item.id ? "page" : undefined} onClick={() => setView(item.id)}>{item.title}</button>)}
       </nav>
       <div className="result-orientation" aria-live="polite">
@@ -489,7 +489,7 @@ export default function ExperimentDetail({ id, trial }: { id: string; trial?: st
                 ? "“Untouched” is the control: the same method on the same rows with no change added. Real data moves on its own, so the gap between a figure and its control, not the figure alone, is what the added change accounts for. "
                 : "No control was run, so a difference between the windows may come from the data itself as well as from the change. "}
               Only the adaptive pipeline reports detector alerts; on real data it also raises them for the data's own drift.
-              The window sizes are configurable reference values. Measurements only; interpretation belongs to the research workstream.
+              The window sizes are configurable reference values. These are measurements, not a conclusion.
             </p>
           </Panel>
 
@@ -566,8 +566,7 @@ export default function ExperimentDetail({ id, trial }: { id: string; trial?: st
           </div>
           <p className="chart-note">
             Every figure above was measured in this run, on this machine. Which method is preferable depends on how much
-            accuracy is worth how much computation — that judgement belongs to the research workstream, so the platform
-            reports the numbers rather than choosing between them.
+            accuracy is worth how much computation, so the numbers are reported without choosing between them.
           </p>
         </section>
       )}

@@ -4,109 +4,70 @@
 
 # AdaptiveML Studio
 
-**An experimentation platform that shows a machine-learning model losing accuracy when its data changes — and earning it back.**
+**A cyber-attack detector that keeps learning, on a device too small to learn all the time.**
 
-[![Status](https://img.shields.io/badge/status-working%20prototype-2bb673)](#project-status)
-[![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![Status](https://img.shields.io/badge/status-research%20prototype-1d5fc4)](#project-status)
+[![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![River](https://img.shields.io/badge/River-0.26.1-0f766e)](https://riverml.xyz/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-SSE-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Vite](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)](https://vite.dev/)
-[![Tests](https://img.shields.io/badge/tests-82%20backend%20%C2%B7%2029%20frontend-1f4ed8)](#tests)
 
 </div>
 
----
+![Three detectors watch the same traffic. When a new attack begins, the one that stopped learning misses more than half of it; ours misses almost none.](docs/assets/demo.jpg)
 
-## Overview
+## The idea
 
-A model trained once on historical data can quietly become less accurate when the world it describes changes. **AdaptiveML Studio** makes that failure visible, and shows what an adaptive pipeline does about it — while measuring, *in the same run*, what the adaptation costs in processing time and memory.
+A small device, such as a router, sees every connection that enters a network. It is a good place to spot attacks, but it is slow, and attacks change.
 
-It is the experimental instrument for the B.Tech project **“Cross Scale Adaptive ML for Accuracy Stability Under Varying Data Conditions”**, built from the team's review paper *Adaptive Machine Learning Pipelines for Evolving Data Streams: A Comprehensive Review*.
+| Way to run a detector | What happens |
+|---|---|
+| **Learn once**, then never again | Fast, but misses new kinds of attack |
+| **Learn from everything**, all the time | Catches them, but needs more computing time than the device has |
+| **Ours: learn when it matters** | Little work on normal traffic, full work when something changes. Catches them, and fits |
 
-> **What this is not.** It is not a new ML algorithm, and it does not measure edge hardware. The constrained profile enforces budgets in software on the local machine and is labelled *simulated* everywhere it appears. Every number in the interface and in `results/` comes from an actual run; interpreting those numbers belongs to the research workstream, so the platform reports and never concludes.
+Our review paper proposed five rules for detectors that must adapt on small devices, and left them untested. We tested them on 2.1 million recorded connections. They caught the attacks but were too slow, so we designed a controller that decides, connection by connection, how hard to work.
 
-## Real dataset workflows
+## Results
 
-The default **Dataset test** and **Experiments** screens use static Kaggle snapshots:
-ELEC2 electricity (45,312 rows, eight features) and UCI room occupancy (20,560 rows,
-five sensor features). Synthetic SEA scenarios remain available in an explicit
-**Synthetic demo / benchmarks** disclosure.
+Thursday and Friday of the recorded week, 909,633 connections. The controller was designed on Tuesday and Wednesday and run unchanged on these two days.
 
-- **Dataset test:** replay rows in order, compare static and adaptive learning, pause or stop, inspect events.
-- **Experiments:** select the dataset, how it changes, the methods, replay length, warm-up, model
-  seeds and resource profiles; run each trial in a fresh process and export the measured results.
-  While a comparison runs, the page shows which method is running, where it is in the data, what
-  it does with each row, its accuracy so far and the events it raises.
-- Every CSV is checked against a recorded SHA-256 before running. The source, labels,
-  feature columns, order and checksum are saved with the result. No synthetic noise or
-  resampling is applied, and no label is ever altered.
-- Predict first, then learn from that row's label. Warm-up rows are excluded from headline
-  accuracy/F1.
-- **Natural replay** (rows as recorded) is the default. Real datasets have no annotated drift
-  points, so in that mode detection delay and before/after scores are unavailable.
-- **Controlled drift** is opt-in: at a chosen row the values of two input columns are exchanged,
-  arriving as a *sudden*, *gradual*, *incremental* or *recurring* change. Its position is known,
-  so accuracy, precision, recall and F1 are reported **before, during and after** it for every
-  method, next to a **control** run of the same method on the untouched rows. Such a run is
-  labelled "Real data + controlled drift" everywhere and is never presented as plain real-data
-  drift.
+| Approach | Attacks caught | False alarms | Mistakes a day | Time per connection (limit: 100 µs) |
+|---|--:|--:|--:|--:|
+| Learn once, trained on all earlier days | 31.3% | 0.89% | 86,730 | not timed on the same computer |
+| Learn from everything | 96.9% | 0.18% | 3,843 | 151 µs, 51% over |
+| Rules from our review paper | 98.6% | 0.29% | 2,155 | 148 µs, 48% over |
+| **Ours** | **98.6%** | **0.25%** | **2,005** | **82 µs, inside** |
 
-Restore the local files with `python3 scripts/prepare_kaggle.py`; see
-[data/README.md](data/README.md) for provenance and methodology. Dataset files remain
-local and ignored by Git; the catalog and preparation script are versioned. `seeding.py`
-still controls model reproducibility; it does not generate these real observations.
+The detector that learned once caught 99% of Friday's port scan, which resembled one it had learned, and 0.2% of Friday's DDoS, which was new.
 
-## Why this project?
+These times were measured on an Apple M1 laptop. Repeated on a Windows laptop, ours needed 44% less time than the paper's rules (45% on the first) and made the same number of mistakes.
 
-Data changes. A spam filter meets a new kind of spam; a sensor drifts; buying habits shift after a holiday. In streaming terms, the relationship between the inputs and the correct answer moves — **concept drift** — and a model that learned the old relationship keeps applying it.
+**What this does not show**
 
-Two questions follow, and the literature usually answers only the first:
+- No real device has run it. The time limit is our assumption, imposed in software on a laptop. Energy was not measured.
+- In these tests the detector is told the right answer straight after each guess. When the answer comes an hour late, learning almost stops working. Letting it ask a person about 40 to 58 connections a day brought most of it back, with a simulated person who is always right, and not yet combined with our controller.
+- One lab network, one week, recorded in 2017. The attacks were real tools; the normal traffic came from programs that imitate office users.
+- The learning methods are standard. What is new is the controller.
 
-1. **Can the system notice and recover?** — accuracy, F1, detection delay, adaptation outcome.
-2. **What did that cost?** — processing time per sample, p95/p99, CPU, memory, model size.
+Every number is in [research_testbed/reports](research_testbed/reports). The app reads its figures from the same files.
 
-This platform always answers both, from the same run, on the same machine.
+## The app
 
-## What the platform demonstrates
+| Page | What it shows |
+|---|---|
+| **Home** | The idea, one picture and one table |
+| **Demo** | A new attack arriving, live on your computer in about a minute. A recording of a real run plays without the server or the dataset |
+| **Results** | The comparison, why it can be trusted, and what it does not show |
+| **How it works** | The three levels of effort, and the words a listener may ask about |
+| **Advanced** | Tools for running your own tests, saved runs, reports and the technical reference |
 
-```
-DATA CHANGES  →  ACCURACY FALLS  →  DRIFT IS DETECTED  →  THE MODEL ADAPTS  →  RECOVERY IS OBSERVED
-                                                                                        ↓
-                                                        ACCURACY · LATENCY · CPU · MEMORY ARE MEASURED
-```
+One colour rule holds everywhere: blue is ours, red is trouble, amber is a false alarm, grey is everything else.
 
-A run of the validated demo scenario, as an example of what gets recorded (measurements, not claims): accuracy before the drift **93.4 %**, lowest point after it **83.2 %**, **94.6 %** after adaptation; the drift was detected **311 samples** after it happened, and the replacement model was promoted **167 samples** later.
-
-## Key features
-
-- **Four screens, in order of depth** — **Home** explains the problem and the system before any instrument appears; **Live** demonstrates it on a running stream; **Experiments** holds the recorded evidence; **Method** is the research explanation.
-- **Live screen** — one timeline (the sample index): a plain-English status hero, the run's context in one line, the accuracy of the adaptive pipeline against a static baseline with drift, detection and adaptation flagged where they happened, a "what happened" story, the pipeline as a flow with its conditional adaptation branch, and an event log. Diagnostics stay folded away until asked for.
-- **Guided demo mode** — narration that advances on *real events* from the running stream, for presenting without narrating manually.
-- **Experiments** — run a preset comparison (methods × profiles × rates × seeds), browse past runs, open one, and **re-run it to check reproducibility**.
-- **Method page** — nine numbered sections with a contents list that follows the reader: the problem, concept drift, the pipeline, detection, adaptation, resource awareness, evaluation, the research gap and traceability table, and the current limitations.
-- **Explain everywhere** — every technical term carries an ⓘ that answers *what it is*, *how this project measures it*, and *why it matters*, with the formula where one exists.
-- **Presentation mode** — larger type, larger charts and fewer secondary controls, for a projector.
-- **Honest provenance** — measured vs simulated, synthetic vs real data, and placeholder budgets are labelled on screen, never implied.
-- **Reproducibility** — fixed seeds, a configuration hash, captured environment, and a prediction hash compared on re-run.
-- **Exportable bundles** — every run is stored as plain files (manifest, resolved config, blocks, events, per-sample outcomes, summary) so any metric can be recomputed without re-running.
+To explain or present the project, read [docs/presentation_guide.md](docs/presentation_guide.md).
 
 ## Architecture
-
-The pipeline each sample travels through:
-
-```mermaid
-flowchart LR
-    A[Data stream] --> B[Preprocessing]
-    B --> C[Feature selection]
-    C --> D[Prediction]
-    D --> E[Drift detection]
-    E --> F[Model adaptation]
-    F --> D
-    D --> G[Monitoring]
-    G --> H[Experiment results]
-```
 
 How the system is put together:
 
@@ -138,13 +99,20 @@ The review found that adaptive techniques exist for every stage of a stream pipe
 ## Installation
 
 ```bash
-# Backend (Python 3.11+ is required by river 0.26.1)
+# macOS, Linux (Python 3.11 or newer)
 python3.11 -m venv backend/.venv
 backend/.venv/bin/pip install -e "backend[dev]"
-
-# Frontend
 cd frontend && npm install
 ```
+
+```powershell
+# Windows
+py -3.12 -m venv backend\.venv
+backend\.venv\Scripts\pip install -e "backend[dev]"
+cd frontend; npm.cmd install
+```
+
+The network dataset is not in the repository. [data/README.md](data/README.md) says where to get it and how to prepare it (`scripts/prepare_cicids2017.py`). Without it, the demo plays its recording and every page except the testbed still works.
 
 ## Shared controller comparison
 
@@ -162,35 +130,27 @@ Concurrent timings include machine contention; the report also identifies warm-u
 
 ## Running locally
 
-For per-instance adversarial validation on the local Kaggle snapshots, see the
-[MVP stress-test run guide](docs/stress_test_mvp.md). Run
-`backend/.venv/bin/python stress_test_mvp.py --dataset elec2` from the repository root.
+Two terminals, from the project folder.
 
 ```bash
-# Terminal 1 — API
+# macOS, Linux
 cd backend && PYTHONHASHSEED=0 .venv/bin/uvicorn adaptiveml.api.app:app --port 8000
+cd frontend && npm run dev
 ```
 
-```bash
-# Terminal 2 — UI (proxies /api to the backend)
-cd frontend && npm run dev
+```powershell
+# Windows
+cd backend; $env:PYTHONHASHSEED='0'; .venv\Scripts\python.exe -m uvicorn adaptiveml.api.app:app --port 8000
+cd frontend; npm.cmd run dev
 ```
 
 Then open <http://localhost:5173>.
 
-## Demo
+## Datasets
 
-1. The app opens on **Home**, which explains the problem and the pipeline. Then open **Live** and press **Guided demo** — the validated scenario (SEA 0→3, noise 0.05, drift at sample 10,000, 200 samples/s).
-2. The narration advances on real events: warm-up → stable → the data changes → accuracy drops → ADWIN detects → a replacement trains → it is promoted → cost → finished.
-3. Open **Experiments**, compare the methods, and press **Re-run and check reproducibility**.
-4. For a projector, switch on **Presentation mode** in the top bar.
-
-## Dataset
-
-- **SEA concepts** (river `synth.SEA`): `x0, x1, x2 ~ U(0,10)`, label `x0 + x1 > θ`. `x2` is irrelevant by construction, which gives feature selection a known right answer; θ changes at a drift.
-- Drift is placed by **sample index**, never wall-clock, through a numerically stable sigmoid transition — river's own `ConceptDriftStream` overflows for abrupt drifts ([docs/stage4_feasibility.md](docs/stage4_feasibility.md) §3).
-- **Drift intensity is analytic:** the fraction of the input space whose label changes is `|θb² − θa²| / 200` — 8.5 % (0→1), 13.1 % (0→3), 20.6 % (2→3).
-- **Real benchmark streams** (ELEC2 and UCI room occupancy, as Kaggle snapshots) are available alongside SEA; see *Real dataset workflows* above and [data/README.md](data/README.md). Which datasets and which drift settings go into the paper remains the research member's choice.
+- **CIC-IDS2017, corrected version** (Liu et al., 2022): 2,099,976 connections over five days, 83 measurements each, with dated attacks. All main results use it.
+- **SEA concepts**: made-up data in which the change happens at a known row, for the *Change playground*. How the change is placed is in [docs/stage4_feasibility.md](docs/stage4_feasibility.md).
+- **ELEC2 and UCI room occupancy**: two small real datasets for *Compare methods*. Restore them with `scripts/prepare_kaggle.py`; see [data/README.md](data/README.md).
 
 ## Experiment configuration
 
@@ -207,7 +167,7 @@ Presets live in `backend/presets/` (`live/` and `experiments/`). Configurable: s
 
 Accuracy, F1, precision/recall · per-stage processing latency (p50/p95/p99) · model-update and adaptation time · throughput · response time and backlog for paced runs · CPU time per sample · process CPU and memory · model size · monitoring overhead, reported separately and never folded into the latency figures.
 
-Reference "stability" computations (pre-drift, lowest after drift, post-adaptation, detection delay, recovery samples) are labelled as reference computations — **the final formula is a team decision**, and the interface says so rather than inventing one.
+Reference "stability" computations (pre-drift, lowest after drift, post-adaptation, detection delay, recovery samples) are labelled as reference computations — there is no single agreed formula, so none is claimed.
 
 ## Benchmarking and validation
 
@@ -224,30 +184,22 @@ Results land in timestamped folders under `results/` and are never overwritten. 
 ## Tests
 
 ```bash
-cd backend && .venv/bin/python -m pytest -q      # engine, pipeline, API, results — 73 tests
-```
-
-```bash
-cd frontend && npx vitest run                    # derivations, popover placement, explanation ids — 29 tests
+cd backend && .venv/bin/python -m pytest -q
+cd frontend && npx vitest run && npx tsc --noEmit
 ```
 
 ## Project status
 
-A working prototype. The pipeline, the measurements, the experiment runner, the result bundles and the interface are implemented and tested; the validated demo scenario passed a pre-registered check on 20 held-out seeds. What remains is listed under Limitations and Future work, and the open research decisions are marked in the interface itself rather than filled in silently.
+A research prototype. The detector, the controller, the measurements and the app are implemented and tested. The next steps are combining our controller with asking a person, a second network, and a run on a real small device (the kit is in [research_testbed/device](research_testbed/device), not yet used on one).
 
 ## Limitations
 
-- The edge profile is **simulated**: budgets are enforced in software on this machine with **placeholder values**. No edge hardware was measured, and no slower CPU is emulated.
-- **Energy is not measured** at all.
-- Detection is **not reliable in every scenario**: at the original check-4 configuration (noise 0.1, drift at sample 5,000) ADWIN detected the drift in 1 of 10 seeds. That configuration is kept on record as a documented hard scenario rather than quietly retuned.
-- Trials that run under a measured-time budget are **not bit-reproducible**, because the governor reacts to timing.
-- Timings measured during paced live runs are several times higher than at max speed (cold caches); the figures of record come from isolated max-speed trials.
-- Model size is River's own estimate and varies about 0.1 % between identical runs.
-- Only binary classification, and one synthetic scenario family so far.
+The main ones are under [Results](#results). In addition:
 
-## Future work
-
-A real benchmark stream (G4/G6), gradual and recurring drift presets, the literature comparators as defaults (ARF is already available), real edge-hardware measurements if a device becomes available, and the team's decisions on the stability formula, the datasets and the edge budget values ([docs/architecture.md](docs/architecture.md) §14).
+- Runs of the review's rules are not exactly repeatable, because those rules react to measured time. Ours decides from a cost model and gives the same predictions every time.
+- Times depend on the computer and its load. Compare approaches measured in the same run, not across computers.
+- Very rare attacks, with fewer than about 100 connections in the week, are mostly missed by every approach.
+- There is no single agreed formula for "stability" or "computational overhead", so the app reports their parts and does not combine them.
 
 ## Documentation
 
@@ -258,12 +210,11 @@ A real benchmark stream (G4/G6), gradual and recurring drift presets, the litera
 | [docs/architecture.md](docs/architecture.md) | Architecture, interfaces, data contracts, execution semantics, amendments |
 | [docs/stage4_feasibility.md](docs/stage4_feasibility.md) | The seven go/no-go checks, including the one that failed |
 | [docs/performance.md](docs/performance.md) | Benchmarks, the optimisation log, and measurement caveats |
-| [docs/experiments.md](docs/experiments.md) · [docs/demo.md](docs/demo.md) | How to run experiments, and the demo script |
+| [docs/presentation_guide.md](docs/presentation_guide.md) | How to explain and present the project, with likely questions |
+| [docs/experiments.md](docs/experiments.md) | How to run experiments |
 | [docs/ui_audit.md](docs/ui_audit.md) | The interface audit: issues, severities, fixes and verification |
 | [docs/traceability.yaml](docs/traceability.yaml) | Component ↔ technique ↔ paper reference ↔ research gap |
 
 ## Team
 
 Three workstreams: **Review / Literature** (survey, gaps, traceability sign-off), **Implementation — Utsav Kumar** (this platform), and **Research / Experimentation** (protocol, datasets, analysis, conclusions).
-
-The platform is the experimental instrument for the research workstream. It records measurements and never writes conclusions — where a definition is still open, such as the recovery criterion, the interface says so instead of choosing one.

@@ -1,0 +1,19 @@
+# Human confirmations (adaptiveml.review) on incremental learning. thursday, labels 1 hour late.
+# Held out: settings were frozen in research/human_checks.md first. Tiers are SIMULATED with PLACEHOLDER budgets.
+name: Checks base thursday h1
+base:
+  seed: 11
+  methods: [incremental]
+  stream:
+    scenario: csv
+    dataset: cicids2017
+    noise: 0
+    start: 1190343
+    length: 362076
+    label_delay_s: 3600
+  evaluation:
+    warmup: 1000
+profiles:
+- small_sim
+seeds:
+- 11

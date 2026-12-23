@@ -8,7 +8,8 @@ import { useMemo, useState } from "react";
 
 import type { Manifest } from "../lib/api";
 import { DASH, kb, methodLabel, num, pct, samples, us } from "../lib/format";
-import { COST_LABELS, COST_TERMS, actionWords, testbedRows, type TestbedRow, type TrialData } from "../lib/testbed";
+import { limitWords } from "../lib/results";
+import { COST_LABELS, COST_TERMS, actionWords, limitApplies, testbedRows, type TestbedRow, type TrialData } from "../lib/testbed";
 import { ExplainButton } from "./Explain";
 import { EmptyState, Panel, SectionHead } from "./ui";
 
@@ -19,7 +20,7 @@ function TierCell({ row }: { row: TestbedRow }) {
   return (
     <div className="cell-sub">
       {row.tierLabel}
-      {row.simulated && <span className="tag sim tiny-tag">simulated · placeholder budgets</span>}
+      {row.simulated && <span className="tag sim tiny-tag">simulated</span>}
     </div>
   );
 }
@@ -46,6 +47,7 @@ export default function TestbedResults({ manifest, trials }: { manifest: Manifes
   }
 
   const simulated = rows.some((r) => r.simulated);
+  const comparable = limitApplies(manifest);
   const maxCost = Math.max(...rows.map((r) => (r.costTerms ? COST_TERMS.reduce((s, k) => s + Math.max(0, r.costTerms?.[k] ?? 0), 0) : 0)), 1);
   const typeNames = [...new Set(inGroup.flatMap((r) => Object.keys(r.attackTypes ?? {})))].sort((a, b) => {
     const rowsOf = (name: string) => Math.max(...inGroup.map((r) => r.attackTypes?.[name]?.rows ?? 0));
@@ -68,9 +70,9 @@ export default function TestbedResults({ manifest, trials }: { manifest: Manifes
       {simulated && (
         <div className="banner">
           <div>
-            <strong>Simulated tiers, placeholder budgets.</strong> Every tier other than <span className="mono">standard</span> enforces
-            its budgets in software on this computer. No slower device is emulated, and the budget values are placeholders
-            awaiting the research team's decision. <ExplainButton id="deviceTier" />
+            <strong>Simulated device.</strong> Its limits are our own assumption, imposed in software on the computer that ran the
+            test. No slower device is imitated. <ExplainButton id="deviceTier" />
+            {!comparable && <p className="small">The time limit was set for the computer behind the main results (Apple M1). This run was made on another one, so compare the approaches with each other, not with the limit.</p>}
           </div>
         </div>
       )}
@@ -79,8 +81,7 @@ export default function TestbedResults({ manifest, trials }: { manifest: Manifes
         <SectionHead title="In plain words" hint="what each method did on these connections" />
         <div className="plain-grid">
           {rows.map((row) => {
-            const budget = budgetOf(row);
-            const over = budget != null && row.meanUs != null ? row.meanUs / budget - 1 : null;
+            const limit = comparable ? budgetOf(row) : null;
             return (
               <article className={`plain-card${row.method === "effort" ? " ours" : ""}`} key={`plain-${rowKey(row)}`}>
                 <h3>{methodLabel(row.method)}</h3>
@@ -92,10 +93,8 @@ export default function TestbedResults({ manifest, trials }: { manifest: Manifes
                     <dt>Time per connection</dt>
                     <dd>
                       {row.meanUs == null ? DASH : `${row.meanUs.toFixed(0)} µs`}
-                      {over != null && (
-                        <span className={`badge ${over > 0.05 ? "warn" : "ok"}`}>
-                          {over > 0.05 ? `${Math.round(over * 100)} % over budget` : over > 0 ? "at budget" : "within budget"}
-                        </span>
+                      {limit != null && row.meanUs != null && (
+                        <span className={`badge ${row.meanUs > limit * 1.05 ? "warn" : "ok"}`}>{limitWords(row.meanUs, limit)}</span>
                       )}
                     </dd>
                   </div>
@@ -106,7 +105,7 @@ export default function TestbedResults({ manifest, trials }: { manifest: Manifes
         </div>
         <p className="small muted">
           Attacks caught: the share of attack connections the method flagged. False alarms: the share of normal connections it
-          flagged by mistake. Time per connection: the computing time it used, compared with the device's budget where one applies.
+          flagged by mistake. Time per connection: the computing time it used.
           {rows[0]?.noChangeAccuracy != null && ` Simply repeating the previous answer is right ${pct(rows[0].noChangeAccuracy, 1)} of the time on these connections, which is why accuracy alone is not used here.`}
         </p>
       </section>
@@ -125,7 +124,7 @@ export default function TestbedResults({ manifest, trials }: { manifest: Manifes
                   <th><span className="th-inner">Attacks caught <ExplainButton id="attackRecall" /></span></th>
                   <th><span className="th-inner">False alarms <ExplainButton id="falseAlarm" /></span></th>
                   <th><span className="th-inner">Time per connection, µs <ExplainButton id="latency" /></span></th>
-                  <th><span className="th-inner">Slowest 1 %, µs <ExplainButton id="p99" /></span></th>
+                  <th><span className="th-inner">Slowest 1%, µs <ExplainButton id="p99" /></span></th>
                 </tr>
               </thead>
               <tbody>
@@ -189,7 +188,7 @@ export default function TestbedResults({ manifest, trials }: { manifest: Manifes
               ))}
             </div>
             <p className="chart-note">
-              Blue: getting the data ready. Green: making the prediction. Orange: learning from the answer. Grey: drift checks,
+              Green: getting the data ready. Purple: making the prediction. Orange: learning from the answer. Grey: drift checks,
               controller and time not attributed to a stage. Hover a block for its value. (C_comm, sending data elsewhere, does
               not apply: everything runs on one machine.)
             </p>
@@ -309,7 +308,7 @@ function ControllerCard({ row, severalSeeds }: { row: TestbedRow; severalSeeds: 
   return (
     <Panel title={<>{methodLabel(row.method)} <span className="muted small">· {row.tierLabel}{severalSeeds ? ` · seed ${row.seed}` : ""}</span></>}>
       <div className="row wrap" style={{ gap: 6, marginBottom: 10 }}>
-        {row.simulated && <span className="tag sim">simulated · placeholder budgets</span>}
+        {row.simulated && <span className="tag sim">simulated</span>}
         {row.method === "joint" && <span className="tag">rules on: {(c.rules ?? []).join(", ") || "none"}</span>}
         {row.method === "joint" && <span className="tag">resource checks {c.resource_gating === false ? "off" : "on"}</span>}
       </div>

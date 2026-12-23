@@ -7,6 +7,8 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 5173,
+    // The story pages read the saved reports in research_testbed/reports, one folder up.
+    fs: { allow: [".", "../research_testbed/reports"] },
     proxy: {
       "/api": { target: "http://127.0.0.1:8000", changeOrigin: true },
     },

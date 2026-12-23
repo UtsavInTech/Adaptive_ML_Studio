@@ -150,9 +150,9 @@ def main() -> None:
     report = run_sensitivity(args.workers)
     out = args.out / datetime.now().strftime("%Y%m%d-%H%M%S")
     out.mkdir(parents=True, exist_ok=True)
-    (out / "sensitivity.json").write_text(json.dumps(report, indent=2))
+    (out / "sensitivity.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     md = to_markdown(report)
-    (out / "sensitivity.md").write_text(md)
+    (out / "sensitivity.md").write_text(md, encoding="utf-8")
     print(md)
     print(f"\nWritten to {out}")
 

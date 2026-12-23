@@ -118,6 +118,8 @@ export default function ReplaySetup({ experiment = false, disabled, onStart }: P
   /** One sentence saying exactly what will be done to the data. */
   const summary = !injected
     ? "The rows are replayed exactly as recorded. Nothing is changed."
+    : !dataset
+      ? "Two of the dataset's columns will be exchanged, at a row you choose. Pick a dataset first."
     : change === "abrupt"
       ? `From row ${start.toLocaleString()} onward, the columns ${swap[0]} and ${swap[1]} are exchanged, all at once.`
       : change === "gradual"
@@ -176,10 +178,13 @@ export default function ReplaySetup({ experiment = false, disabled, onStart }: P
         <div className="setup-heading"><span className="step-number">01</span><h2>Choose your dataset</h2><span className="tag">Kaggle · local snapshots</span></div>
         {datasets === null && !problem && <p role="status">Loading datasets…</p>}
         {datasets?.length === 0 && <p>No dataset snapshots installed yet. Add a verified file to the dataset catalog.</p>}
+        {!!datasets?.length && datasets.every((d) => !d.available) && (
+          <p className="banner" role="note"><span><strong>These files are not on this computer</strong>, so this form cannot run yet. Put them back with <code>python scripts/prepare_kaggle.py</code>. The network data does not need them: <a href={href({ page: "testbed" })}>open the network testbed</a>.</span></p>
+        )}
         {large.length > 0 && (
           <p className="small muted" style={{ marginTop: -8 }}>
             {large.map((d) => d.name).join(", ")} {large.length === 1 ? "is" : "are"} too large for this form and {large.length === 1 ? "has" : "have"} real,
-            dated attacks instead of an added change. <a href={href({ page: "testbed" })}>Run it on the Testbed page →</a>
+            dated attacks instead of an added change. <a href={href({ page: "testbed" })}>Run it on the network testbed</a>.
           </p>
         )}
         <div className="dataset-options">

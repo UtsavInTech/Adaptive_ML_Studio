@@ -72,3 +72,40 @@ Effort − incremental on the small tier: Thursday −1,732 [−5,007, +661]; Fr
   runs, so "3 seeds" measures timing variation, not model variation.
 - Simulated tiers, placeholder budgets, no energy, no real device.
 - The cost model under-predicted on Friday's micro tier (57 µs measured against a 50 µs budget).
+
+# Added 23 December 2026: a second computer, and a fair “learn once” baseline
+
+## The same test on a second computer
+
+Windows laptop, Intel i7-14650HX, seed 11, small tier only, one trial at a time, unchanged settings. Windows
+used to throttle the measured process; it is now opted out (`backend/adaptiveml/engine/steady.py`), and repeated
+runs agree within a few percent. The 100 µs limit belongs to the first computer, so compare the methods with
+each other here, not with the limit.
+
+| Day | Method | Errors here / Apple M1 | µs per connection here / Apple M1 |
+|---|---|--:|--:|
+| Thursday | incremental | 4,114 / 4,119 | 161 / 149 |
+| Thursday | joint (R1–R5) | 2,327 / 2,327 | 157 / 153 |
+| Thursday | **effort** | 2,377 / 2,377 | 82 / 75 |
+| Friday | incremental | 3,426 / 3,566 | 157 / 152 |
+| Friday | joint (R1–R5) | 1,958 / 1,982 | 152 / 142 |
+| Friday | **effort** | 1,632 / 1,632 | 91 / 88 |
+
+Averaged over the two days, `effort` used 44 % less time than `joint` here (87 against 154 µs); on the first
+computer it was 45 %. The saving is a daily average: during an attack `effort` works at full effort, and on
+short, attack-heavy stretches it can take as long as `joint` or longer.
+
+Runs: `20261223-160513-674444-experiment-second-computer-thursday`, `20261223-160819-217426-experiment-second-computer-friday`. Presets: `second_computer_*.yaml`.
+
+## “Learn once”, trained on every earlier day
+
+The runs above start each day from 1,000 rows, which hold no attack, so a frozen model there never flags
+anything. For a fair baseline the model learned from all rows before the test day (1,190,343 for Thursday,
+1,552,419 for Friday) and was then frozen. Presets: `frozen_*.yaml`; report: `reports/learn_once`.
+
+| Day | Attacks caught | Of which |
+|---|--:|---|
+| Thursday | 419 of 71,907 (0.6 %) | infiltration port scan 419 of 71,767; web attacks and infiltration 0 of 140 |
+| Friday | 158,091 of 254,946 (62.0 %) | port scan 157,874 of 159,066; DDoS 217 of 95,144; botnet 0 of 736 |
+
+It catches the attack it had met the day before in a similar form, and almost nothing that is new.

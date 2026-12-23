@@ -53,12 +53,10 @@ export default function Testbed({ report }: { report?: string }) {
   return (
     <div className="page testbed-page">
       <header className="lab-heading">
-        <span className="eyebrow">Step 4 · Testbed</span>
-        <h1>A real case: attacks on a small device</h1>
+        <h1>Network testbed</h1>
         <p>
-          The real case: one week of recorded network traffic, 2.1 million connections, with real cyber-attacks on known
-          days. Each method decides, connection by connection, attack or normal, under the time and memory limits of a small
-          device. The limits are simulated in software.
+          Run your own test on the recorded week: 2.1 million connections, with attacks at known times. Choose the traffic, the
+          approaches and the device size. The device’s limits are simulated in software.
         </p>
       </header>
       <div ref={boardRef} className="board-slot" hidden={!job}>{job && <ExperimentBoard job={job} />}</div>
@@ -73,7 +71,7 @@ export default function Testbed({ report }: { report?: string }) {
         {problem && <ErrorState title="The testbed settings could not be loaded." why="The server did not answer." technical={problem} action={<button type="button" className="btn small" onClick={loadOptions}>Retry</button>} />}
         {!options && !problem && <Panel title="Loading the testbed"><Loading /></Panel>}
         {options && options.datasets.length === 0 && (
-          <EmptyState title="No large streaming dataset is registered" hint="Prepare CIC-IDS2017 with scripts/prepare_cicids2017.py; it is then listed here." />
+          <EmptyState title="The network dataset is not set up" hint="Prepare CIC-IDS2017 with scripts/prepare_cicids2017.py. It is then listed here." />
         )}
         {options && options.datasets.length > 0 && (
           <TestbedSetup
@@ -82,7 +80,7 @@ export default function Testbed({ report }: { report?: string }) {
             onStarted={() => { refresh(); boardRef.current?.scrollIntoView({ block: "start" }); }}
           />
         )}
-        {store.active && <p className="banner">A replay is active on the Live demo page. Stop it first: runs never share the processor.</p>}
+        {store.active && <p className="banner">A live run is using the computer. Stop it first: tests never share the processor.</p>}
       </div>
 
       <section hidden={tab !== "runs"} className="stack tight">
@@ -125,8 +123,8 @@ export default function Testbed({ report }: { report?: string }) {
             <li><strong>Back on the laptop, import the results file.</strong> The runs then appear in the list above.<code>backend/.venv/bin/python research_testbed/device/import_bundle.py device-….tar.gz</code></li>
           </ol>
           <p className="small muted">
-            Full instructions: research_testbed/device/README.md. On the device the budgets are still set by a rule (placeholder
-            budgets), and energy is not measured.
+            Full instructions: research_testbed/device/README.md. On the device the limits are still set by a rule of ours,
+            and energy is not measured.
           </p>
         </Panel>
       </section>
@@ -162,8 +160,8 @@ function RunRow({ m }: { m: Manifest }) {
         {m.name}
         <ProvenanceBadge kind="real" />
         {m.provenance?.device_model && <span className="tag real">measured on {m.provenance.device_model}</span>}
-        {m.provenance?.simulated_profiles?.length > 0 && <span className="tag sim">simulated · placeholder budgets</span>}
-        {m.provenance?.device_model && m.provenance.placeholder_budgets && <span className="tag sim">placeholder budgets</span>}
+        {m.provenance?.simulated_profiles?.length > 0 && <span className="tag sim">simulated, limits assumed</span>}
+        {m.provenance?.device_model && m.provenance.placeholder_budgets && <span className="tag sim">limits assumed</span>}
       </div>
       <Badge tone={m.status === "completed" ? "ok" : m.status === "error" ? "error" : "warn"}>{m.status}</Badge>
       <div className="facts">
@@ -183,7 +181,7 @@ function TestbedSetup({ options, disabled, onStarted }: { options: TestbedOption
   const [custom, setCustom] = useState({ start: preset?.start ?? 0, length: Math.min(preset?.length ?? 100_000, 100_000) });
   const start = preset ? preset.start : custom.start;
   const length = preset ? preset.length : custom.length;
-  const [methods, setMethods] = useState(["no_change", "adaptive", "joint"]);
+  const [methods, setMethods] = useState(["incremental", "joint", "effort"]);
   const [tiers, setTiers] = useState(["small_sim"]);
   const [labelDelay, setLabelDelay] = useState(0);
   const [coverage, setCoverage] = useState(100);
@@ -241,11 +239,10 @@ function TestbedSetup({ options, disabled, onStarted }: { options: TestbedOption
 
         <section aria-label="Presentation demo" className="demo-preset">
           <div>
-            <strong>Short demo for a presentation</strong>
+            <strong>Not sure what to choose?</strong>
             <span>
-              Fills the form with a one-minute run: 40,000 connections that include two real attacks (Slowloris and
-              Slowhttptest), on the simulated small device, comparing copying the last answer, the review's rules
-              (R1–R5) and the new budgeted effort controller.
+              Fill the form with a one-minute test: 40,000 connections with two attacks in them, comparing three approaches:
+              copying the last answer, the rules from our review paper, and ours.
             </span>
           </div>
           <button
@@ -262,10 +259,10 @@ function TestbedSetup({ options, disabled, onStarted }: { options: TestbedOption
               setArrival("constant");
               setRules(ALL_RULES);
               setGating(true);
-              setName("Demo · rules (R1–R5) vs budgeted effort controller");
+              setName("Quick test: the paper's rules against ours");
             }}
           >
-            Use demo settings
+            Fill it in for me
           </button>
         </section>
 
@@ -334,7 +331,7 @@ function TestbedSetup({ options, disabled, onStarted }: { options: TestbedOption
                 <input type="checkbox" checked={tiers.includes(t.name)} disabled={off} onChange={(e) => toggle(tiers, setTiers, t.name, e.target.checked)} />
                 <span>
                   <strong>{t.name}</strong>
-                  {t.simulated ? <span className="tag sim">simulated · placeholder budgets</span> : <span className="tag">this computer · no budget</span>}
+                  {t.simulated ? <span className="tag sim">simulated, limits assumed</span> : <span className="tag">this computer · no budget</span>}
                   <small>{t.label}. {t.note}</small>
                   <dl className="tier-budgets">
                     <dt>CPU per row</dt><dd>{t.budgets.cpu_us_per_row == null ? "none" : `${Math.round(t.budgets.cpu_us_per_row)} µs`}</dd>
@@ -357,7 +354,7 @@ function TestbedSetup({ options, disabled, onStarted }: { options: TestbedOption
             </label>
             <label className="field">Label coverage (%)
               <input type="number" min={1} max={100} step={1} value={coverage} onChange={(e) => setCoverage(Number(e.target.value))} />
-              <small>{coverage >= 100 ? "Every row's label arrives." : `Only ${coverage} % of rows ever get their label (the same rows for every method).`}</small>
+              <small>{coverage >= 100 ? "Every row's label arrives." : `Only ${coverage}% of rows ever get their label (the same rows for every method).`}</small>
             </label>
             <label className="field"><span className="field-label">Arrival <ExplainButton id="arrivalRate" /></span>
               <select value={arrival} onChange={(e) => setArrival(e.target.value as "constant" | "recorded")}>
@@ -432,7 +429,7 @@ function TestbedSetup({ options, disabled, onStarted }: { options: TestbedOption
             <strong>{trials} trial{trials === 1 ? "" : "s"}, one at a time · {aboutDuration(seconds)}</strong>
             <p className="small muted">
               {methods.length} method{methods.length === 1 ? "" : "s"} × {tiers.length} tier{tiers.length === 1 ? "" : "s"} × {seeds.length} seed{seeds.length === 1 ? "" : "s"}.
-              The estimate comes from earlier runs on an 8 GB Apple Silicon Mac and is only a guide.
+              The estimate comes from earlier runs on another laptop and is only a guide.
             </p>
           </div>
           <button type="submit" className="btn primary" disabled={off || issues.length > 0 || !dataset.available}>{busy ? "Starting…" : "Run testbed experiment →"}</button>
@@ -449,7 +446,7 @@ function TestbedSetup({ options, disabled, onStarted }: { options: TestbedOption
           <dl>
             <dt>Rows</dt><dd>{sliceLabel} · {length.toLocaleString()} rows</dd>
             <dt>Methods</dt><dd>{methods.length ? methods.map(methodLabel).join(" · ") : "Choose at least one"}</dd>
-            <dt>Tiers</dt><dd>{tiers.length ? tiers.map((t) => `${t}${options.tiers.find((o) => o.name === t)?.simulated ? " (simulated, placeholder budgets)" : ""}`).join(" · ") : "Choose at least one"}</dd>
+            <dt>Tiers</dt><dd>{tiers.length ? tiers.map((t) => `${t}${options.tiers.find((o) => o.name === t)?.simulated ? " (simulated)" : ""}`).join(" · ") : "Choose at least one"}</dd>
             <dt>Labels</dt><dd>{labelDelay ? `${labelDelay.toLocaleString()} rows late` : "immediate"} · {pct(coverage / 100, 0)} of rows</dd>
             <dt>Arrival</dt><dd>{arrival === "recorded" ? `recorded rate × ${rateScale}` : "as fast as possible"}</dd>
             {joint && <><dt>Joint controller</dt><dd>{rules.length ? rules.join(", ") : "no rules"} · resource checks {gating ? "on" : "off"}</dd></>}

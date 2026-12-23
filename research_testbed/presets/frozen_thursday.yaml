@@ -1,0 +1,12 @@
+# "Learn once" as a fair baseline: the model learns from every connection of the days before
+# Thursday (rows 0-1190343), is frozen, and is then scored on Thursday only. The held-out runs start each day
+# from 1,000 rows instead, which hold no attack, so a frozen model there never flags anything.
+# Predictions are deterministic. Not timed against a budget: compare what it catches, not its speed.
+name: Learn once, trained on all days before Thursday
+base:
+  seed: 11
+  methods: [static]
+  stream: {scenario: csv, dataset: cicids2017, noise: 0, start: 0, length: 1552419}
+  evaluation: {warmup: 1190343}
+profiles: [standard]
+seeds: [11]

@@ -164,7 +164,10 @@ function connect() {
     void resync();
     bump();
   };
-  source.onerror = () => {
+  source.onerror = (event) => {
+    // A failed run is announced as an SSE message of type "error", which arrives here too. Only an
+    // event without data is the connection itself failing.
+    if (event instanceof MessageEvent) return;
     store.connection = "offline";
     bump();
     // The browser retries a dropped connection by itself, but not one refused with an HTTP error

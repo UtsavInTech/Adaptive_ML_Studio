@@ -50,6 +50,8 @@ Repairs (D), each switchable:
   - D2 damped re-alarms: within `damp_rows` after an adaptation, a drift alarm is ignored while the
     label mix (share of positive labels over `mix_window` arrived labels) is within
     `mix_tolerance` of the mix at the adaptation.
+  - E1 arrival grading and E2 horizon race (only with delayed labels, off by default): see the
+    `effort.arrival_grading` and `effort.horizon_race` settings.
   - D3 delay-aware adaptation (only with delayed or partial labels): no lightweight resets where a
     replacement is allowed (the old model predicts until the replacement has learned); new models
     are warm-started from the last `warm_start_rows` labelled rows; labels of rows predicted before
@@ -71,7 +73,7 @@ from time import perf_counter_ns
 from adaptiveml.config import ControllerConfig, EffortLevel, ResourceBudgets
 from adaptiveml.joint_controller import JointController
 from adaptiveml.pipeline import (
-    C_DETECT, C_RANK, C_REPLACEMENT, C_REPLACEMENT_FEATURES, C_REPLACEMENT_PREDICT, C_SELECT, C_SPLIT_FEATURES,
+    C_DETECT, C_RANK, C_REGRADE, C_REGRADE_FEATURES, C_REPLACEMENT, C_REPLACEMENT_FEATURES, C_REPLACEMENT_PREDICT, C_SELECT, C_SPLIT_FEATURES,
     C_STATS, C_TRANSFORM, C_UPDATE, C_UPDATE_FEATURES, Levers,
 )
 
@@ -95,7 +97,13 @@ class EffortController(JointController):
             pipe.recent = deque(maxlen=cfg.retrain_buffer)
         self.delay_aware = e.delay_aware and pipe.delayed
         pipe._warm_start = e.warm_start_rows if self.delay_aware else 0
-        self.levers.race_only = self.delay_aware and e.delay_race_only
+        self.levers.race_only = self.delay_aware and (e.delay_race_only or e.horizon_race)
+        self.levers.arrival_grading = pipe.delayed and e.arrival_grading
+        if self.delay_aware and e.horizon_race:
+            # A model promoted now serves rows whose labels are a full delay away, so it must hold up
+            # over that many labels, not just over the last few (often one long same-label run).
+            window = min(e.race_window_max, max(e.switch_window, round(pipe._delay * pipe._coverage)))
+            self.levers.switch_window = self.levers.race_extra = window
         pipe.drift_gate = self._damp if e.damp_realarms else None
         self._cost_key, self._costs = None, []
         self.level = len(self.levels) - 1  # the richest level until the signals say otherwise
@@ -158,7 +166,8 @@ class EffortController(JointController):
                 + c.update_ns_per_feature * (counts[C_UPDATE_FEATURES] + counts[C_REPLACEMENT_FEATURES])
                 + c.split_ns_per_feature * counts[C_SPLIT_FEATURES]
                 + (c.predict_ns + c.predict_ns_per_feature * counts[C_REPLACEMENT_FEATURES] / max(1, counts[C_REPLACEMENT]))
-                * counts[C_REPLACEMENT_PREDICT])
+                * counts[C_REPLACEMENT_PREDICT]
+                + c.predict_ns * counts[C_REGRADE] + c.predict_ns_per_feature * counts[C_REGRADE_FEATURES])
 
     def level_costs(self) -> list[float]:
         """Predicted cost of every level for the next row, cached while nothing it depends on changes."""
@@ -193,6 +202,8 @@ class EffortController(JointController):
         cost = (c.base_ns + c.controller_ns + c.predict_ns + c.detect_ns_per_label
                 + c.transform_ns_per_input * n_tf + c.stats_ns_per_input * n_stats + c.rank_ns_per_input * n_rank
                 + (c.select_ns_per_feature + c.predict_ns_per_feature) * k + upd * (c.update_ns + c.update_ns_per_feature * k))
+        if self.levers.arrival_grading:
+            cost += pipe._coverage * (c.predict_ns + c.predict_ns_per_feature * k)
         if bg is not None:
             kb = len(bg.features)
             cost += c.update_ns + c.update_ns_per_feature * kb + ((c.predict_ns + c.predict_ns_per_feature * kb) if e.fast_switch else 0)
@@ -492,7 +503,10 @@ class EffortController(JointController):
                 "D2_damp_realarms": self.e.damp_realarms, "damped_alarms": self.damped_alarms,
                 "D3_delay_aware": self.e.delay_aware, "D3_active": self.delay_aware,
                 "muted_labels": lv.muted_labels, "warm_starts": lv.warm_starts,
-                "D3_race_only_post_hoc": lv.race_only,
+                "D3_race_only_post_hoc": self.delay_aware and self.e.delay_race_only,
+                "E1_arrival_grading": lv.arrival_grading,
+                "E2_horizon_race": self.delay_aware and self.e.horizon_race,
+                "race_window": lv.switch_window,
             },
             "cost_model_ns": self.e.cost.model_dump(),
         }

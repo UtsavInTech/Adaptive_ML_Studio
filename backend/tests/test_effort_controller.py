@@ -18,6 +18,7 @@ from adaptiveml.controller import PipelineController
 from adaptiveml.drift import Signal
 from adaptiveml.effort_controller import EffortController
 from adaptiveml.engine import build_pipelines, run_trial
+from adaptiveml.engine.worker import build_extras
 from adaptiveml.pipeline import C_TRANSFORM, MethodPipeline, method_spec
 from adaptiveml.preprocessing import Preprocessor
 
@@ -82,6 +83,18 @@ def test_adaptive_keeps_its_subset_controller():
     captured = {}
     run_trial(sea(methods=("adaptive", "effort")), context_sink=lambda ctx: captured.update(ctx.governors))
     assert type(captured["adaptive"]) is PipelineController and type(captured["effort"]) is EffortController
+
+
+@pytest.mark.parametrize("profile, limit_us", [("standard", None), ("small_sim", 100.0)])
+def test_the_live_view_can_show_every_controller(profile, limit_us):
+    """The app's live view reads each controller's state while a run is going on. It used to know only
+    the first controller's field names, so a live run with the rules or with effort crashed."""
+    contexts = []
+    trial = sea(methods=("adaptive", "joint", "effort"), profile=BUILTIN_PROFILES[profile])
+    run_trial(trial, keep_recent=5, context_sink=contexts.append)
+    methods = build_extras(contexts[0])["methods"]
+    for name in ("joint", "effort"):
+        assert methods[name]["governor"]["budget_us"] == limit_us
 
 
 def test_everything_off_reproduces_joint():
@@ -427,3 +440,57 @@ def test_post_hoc_race_only_keeps_the_old_model_unless_the_replacement_wins():
     assert pipe.active is bg
     _, imm, _ = make(effort={"delay_race_only": True})
     assert not imm.pipe.levers.race_only  # only with delayed labels
+
+
+# ---------------------------------------------------------------- late labels: E1 grading, E2 race
+def test_e1_grades_the_current_model_not_the_prediction_served():
+    """The served predictions are all wrong; the current model is right. Only E1 must see that."""
+    for on in (False, True):
+        pipe, ctrl, rng = make(delay=30, rows=100, effort={"arrival_grading": on, "delay_aware": False})
+        i = WARMUP + 100
+        rows = [row(rng) for _ in range(31)]
+        for x, y in rows:
+            pipe.active.model.predict_one = lambda _, y=y: not y  # wrong when served
+            ctrl.process(i, x, y)
+            i += 1
+        pipe._pending.clear()
+        x, y = rows[0]
+        imputed, scaled = pipe.pre.transform(x)
+        pipe._pending.append((i - 30, x, imputed, scaled, not y, y))
+        pipe.active.model.predict_one = lambda _, y=y: y  # right by the time its label arrives
+        ctrl.process(i, *row(rng))
+        assert pipe.revealed == [on]
+
+
+def test_e1_completes_inputs_the_row_was_not_preprocessed_for():
+    pipe, _, rng = make(delay=30, rows=100, effort={"arrival_grading": True})
+    x, _ = row(rng)
+    wanted = pipe.active.features
+    _, full = pipe._regrade(x, {})
+    assert set(full) == set(wanted)
+    assert full == pipe.pre.transform(x, wanted)[1]
+
+
+def test_e2_race_lasts_as_long_as_the_label_delay():
+    _, ctrl, _ = make(delay=300, effort={"horizon_race": True, "race_window_max": 250})
+    assert ctrl.levers.race_only and ctrl.levers.switch_window == 250
+    pipe, ctrl, rng = make(delay=100, effort={"horizon_race": True})
+    assert ctrl.levers.switch_window == 100
+    pipe._prepare(500, "test drift", "prepare")
+    bg = pipe.background
+    bg.model.predict_one = lambda x: True
+    for i in range(501, 501 + 99 + 1):  # row 1 only trains it; 99 wins do not fill the window
+        x, _ = row(rng)
+        pipe._learn_background_effort(i, {f: x[f] for f in FEATURES}, True, False)
+    assert pipe.background is bg
+    x, _ = row(rng)
+    pipe._learn_background_effort(601, {f: x[f] for f in FEATURES}, True, False)
+    assert pipe.active is bg
+
+
+def test_e1_e2_do_nothing_without_delay_and_are_off_by_default():
+    base = sea(methods=("effort",))
+    on = base.model_copy(update={"controller": ControllerConfig(effort=EffortConfig(arrival_grading=True, horizon_race=True))})
+    a, b = run_trial(base), run_trial(on)
+    assert list(a.recorders["effort"].outcomes) == list(b.recorders["effort"].outcomes)
+    assert not EffortConfig().arrival_grading and not EffortConfig().horizon_race

@@ -1,0 +1,23 @@
+# Diagnostic on Wednesday, after the E1 target was missed: development, not a test.
+name: Late labels, Wednesday diagnostic, keep_noskip
+base:
+  seed: 11
+  methods: [effort]
+  stream:
+    scenario: csv
+    dataset: cicids2017
+    noise: 0
+    start: 693702
+    length: 300000
+    label_delay: 1000
+  evaluation:
+    warmup: 1000
+  controller:
+    rules: [R3, R5]
+    effort:
+      arrival_grading: true
+      skip_easy_updates: false
+profiles:
+- small_sim
+seeds:
+- 11

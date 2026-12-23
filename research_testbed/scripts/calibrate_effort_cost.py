@@ -43,6 +43,7 @@ from adaptiveml.pipeline import (  # noqa: E402
     C_DETECT, C_RANK, C_REPLACEMENT, C_REPLACEMENT_FEATURES, C_SELECT, C_SPLIT_FEATURES, C_STATS, C_TRANSFORM,
     C_UPDATE, C_UPDATE_FEATURES, MethodPipeline, method_spec,
 )
+from adaptiveml.engine.steady import keep_full_speed  # noqa: E402
 from adaptiveml.stream import make_scenario  # noqa: E402
 
 TUESDAY = 371_624
@@ -80,6 +81,7 @@ def main():
     parser.add_argument("--rows", type=int, default=60_000)
     parser.add_argument("--out", type=Path, default=ROOT / "research_testbed" / "research" / "effort_cost_calibration.json")
     args = parser.parse_args()
+    keep_full_speed()
     started = time.time()
     parts = [collect(k, args.rows) for k in (8, 28, None)]
     C = np.concatenate([p[0] for p in parts])

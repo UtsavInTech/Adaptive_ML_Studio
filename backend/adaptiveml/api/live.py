@@ -207,7 +207,7 @@ class LiveRunManager:
     @staticmethod
     def _write_resources(run: _Run, experiment_id: str) -> None:
         folder = experiment_path(experiment_id)
-        with (folder / "resources.csv").open("w", newline="") as f:
+        with (folder / "resources.csv").open("w", newline="", encoding="utf-8") as f:
             writer = csv.DictWriter(f, fieldnames=["t", "cpu_percent", "rss_mb"], extrasaction="ignore")
             writer.writeheader()
             writer.writerows(run.state.resources)

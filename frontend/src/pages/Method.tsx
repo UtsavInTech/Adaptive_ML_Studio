@@ -43,15 +43,15 @@ const MEASUREMENTS: { term: string; text: string; explain?: keyof typeof EXPLANA
   { term: "Memory", text: "Sampled once a second from outside the engine process, so observing it costs the engine nothing.", explain: "rss" },
   { term: "Model size", text: "River's estimate of the learned model's memory; it varies slightly between identical runs.", explain: "modelSize" },
   { term: "Detection delay", text: "Samples between the scheduled change and the detector's response — measurable because the drift position is known.", explain: "detectionDelay" },
-  { term: "Recovery and stability", text: "Reported as reference computations; the final definition is a team decision.", explain: "recovery" },
-  { term: "Computational overhead", text: "Definition pending the team's decision; the platform records the candidate measurements.", explain: "overhead" },
+  { term: "Recovery and stability", text: "There is no single agreed definition, so the parts are reported separately.", explain: "recovery" },
+  { term: "Computational overhead", text: "There is no single agreed formula. The measurements it could be built from are recorded.", explain: "overhead" },
   { term: "Monitoring overhead", text: "The cost of measuring, reported separately so it never inflates the numbers it reports.", explain: "monitor" },
 ];
 
 const LIMITS = [
   {
     k: "The constrained profile is simulated",
-    v: "Budgets are enforced in software on this computer, with placeholder values. No edge hardware has been measured and no slower processor is emulated.",
+    v: "Its limits are our own assumption, imposed in software on a laptop. No small device has been measured and no slower processor is imitated.",
   },
   { k: "Energy is not measured", v: "Nothing in the platform observes power draw, so no energy-aware claim is made anywhere." },
   {
@@ -62,10 +62,10 @@ const LIMITS = [
     k: "Timed runs are not bit-reproducible",
     v: "When the resource governor reacts to measured time, the same seed can take a different path. Runs without a time budget reproduce exactly.",
   },
-  { k: "One synthetic scenario family", v: "SEA concepts only, binary classification only. A real benchmark stream is the next data step." },
+  { k: "One network and one week of real traffic", v: "The main results use CIC-IDS2017 only. The made-up data uses one generator (SEA). Every task is a yes-or-no decision." },
   {
     k: "Stability and overhead have no agreed formula",
-    v: "The platform reports the component measurements and labels them as reference computations; the definitions are the research workstream's decision.",
+    v: "The app reports the parts they could be built from and does not combine them into one score.",
   },
 ];
 
@@ -148,11 +148,10 @@ export default function Method() {
   return (
     <div className="page paper-page" ref={top}>
       <header className="paper-head">
-        <span className="eyebrow">Method</span>
-        <h1 className="section-type">How the platform works, and how every number on it is produced.</h1>
+        <h1>Technical reference</h1>
         <p className="lead">
-          A prototype built from techniques surveyed in the team's review paper. It is not a new algorithm: the
-          contribution is running these components together on one stream and measuring what that costs.
+          Every component and how every number is produced. It describes our first adaptive version, which the final controller
+          is built on; for the controller itself, see How it works.
         </p>
       </header>
 
@@ -377,8 +376,8 @@ export default function Method() {
             <div className="prose">
               <p>
                 The review found adaptive techniques for every stage of a stream pipeline, but rarely evaluated together,
-                and rarely with their computational cost. The table below is maintained by the review workstream: which
-                technique this implementation uses for each component, where it came from, and which gap it speaks to.
+                and rarely with their computational cost. The table shows which technique this
+                implementation uses for each component, where it came from, and which gap it speaks to.
               </p>
             </div>
             {failed ? (
@@ -398,7 +397,6 @@ export default function Method() {
                           <th><span className="th-inner" style={{ justifyContent: "flex-start" }}>Technique used here</span></th>
                           <th><span className="th-inner" style={{ justifyContent: "flex-start" }}>Paper reference</span></th>
                           <th><span className="th-inner" style={{ justifyContent: "flex-start" }}>Gap</span></th>
-                          <th><span className="th-inner" style={{ justifyContent: "flex-start" }}>Reviewed</span></th>
                         </tr>
                       </thead>
                       <tbody>
@@ -408,7 +406,6 @@ export default function Method() {
                             <td style={{ textAlign: "left", whiteSpace: "normal", maxWidth: 420 }}>{component.technique}</td>
                             <td style={{ textAlign: "left", whiteSpace: "normal" }} className="small">{component.references.join("; ")}</td>
                             <td style={{ textAlign: "left" }} className="mono small">{component.gaps.join(", ")}</td>
-                            <td style={{ textAlign: "left" }} className="small muted">{component.verified_by}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -428,7 +425,7 @@ export default function Method() {
                     {data.components.map((component) => (
                       <div key={component.component} style={{ display: "contents" }}>
                         <dt>{component.component}</dt>
-                        <dd>{component.implemented_in} · {component.status}</dd>
+                        <dd>{component.implemented_in}</dd>
                       </div>
                     ))}
                   </dl>
@@ -458,7 +455,7 @@ export default function Method() {
             <div className="prose">
               <p>
                 Every term the interface uses, with the same wording as the ⓘ explanations beside it. A term whose
-                definition is still a team decision says so here rather than presenting a settled answer.
+                definition is not settled says so here.
               </p>
             </div>
             <Panel bodyClass="flush">

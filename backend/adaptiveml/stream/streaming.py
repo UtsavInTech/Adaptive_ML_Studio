@@ -84,19 +84,23 @@ class StreamingScenario:
             raise ValueError(f"schedule file is missing: {entry['schedule']}")
         if file_sha256(schedule_path) != entry["schedule_sha256"]:
             raise ValueError("schedule checksum differs from the catalog")
-        self.schedule = json.loads(schedule_path.read_text())
+        self.schedule = json.loads(schedule_path.read_text(encoding="utf-8"))
         self.feature_names = tuple(entry["features"])
         if len(self.feature_names) < 2 or entry["target"] in self.feature_names:
             raise ValueError("dataset needs at least two features and must exclude the target")
-        with self.path.open(newline="") as f:
+        with self.path.open(newline="", encoding="utf-8") as f:
             header = next(csv.reader(f))
         missing = {*self.feature_names, entry["target"], "attack_type"} - set(header)
-        if cfg.arrival == "recorded" and "ts_end" not in header:
+        if (cfg.arrival == "recorded" or cfg.label_delay_s is not None) and "ts_end" not in header:
             missing.add("ts_end")
         if missing:
             raise ValueError(f"dataset columns do not match the catalog: missing {', '.join(sorted(missing))}")
         self._header = header
         self._times: deque | None = None  # arrival times of recent rows (s), for the recorded rate
+
+    def now(self) -> float:
+        """Recorded time (s) of the row being served. Only with recorded arrival or label_delay_s."""
+        return self._times[-1]
 
     def arrival_rate(self) -> float | None:
         """Rows per second arriving now: the recorded rate over the last ARRIVAL_WINDOW rows, times
@@ -115,7 +119,7 @@ class StreamingScenario:
         ti, ai = h.index(self.entry["target"]), h.index("attack_type")
         labels = self.entry["labels"]
         length, width, start = self.cfg.length, len(h), self.cfg.start
-        recorded = self.cfg.arrival == "recorded"
+        recorded = self.cfg.arrival == "recorded" or self.cfg.label_delay_s is not None
         if recorded:
             tsi = h.index("ts_end")
             self._times = times = deque(maxlen=ARRIVAL_WINDOW)
@@ -124,7 +128,7 @@ class StreamingScenario:
         self._codes, self._type_index = array("h"), {}
         add_code, type_index = self._codes.append, self._type_index
         i = -1
-        with self.path.open(newline="") as f:
+        with self.path.open(newline="", encoding="utf-8") as f:
             next(f)
             for _ in range(start):  # skip to the first requested row without parsing it
                 next(f)

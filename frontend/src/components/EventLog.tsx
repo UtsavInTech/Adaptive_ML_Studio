@@ -37,14 +37,14 @@ export function describe(event: EventRecord): { text: string; why?: string } {
       }
       return {
         text: `Drift in the data (concept ${event.from_variant} → ${event.to_variant})`,
-        why: `${(((event.label_flip_fraction as number) ?? 0) * 100).toFixed(1)} % of the input space changes label · scheduled ground truth`,
+        why: `${(((event.label_flip_fraction as number) ?? 0) * 100).toFixed(1)}% of the input space changes label · scheduled ground truth`,
       };
     case "drift_scheduled":
       return { text: `Drift scheduled for sample ${samples(event.position as number)}`, why: "injected during the run and recorded in the configuration" };
     case "drift_detected":
       return {
         text: `${method}drift detected`,
-        why: `error estimate ${(((event.error_estimate as number) ?? 0) * 100).toFixed(1)} % · detector window ${samples(Math.round(event.width as number))}`,
+        why: `error estimate ${(((event.error_estimate as number) ?? 0) * 100).toFixed(1)}% · detector window ${samples(Math.round(event.width as number))}`,
       };
     case "drift_ignored":
       return { text: `${method}change detected, no action taken`, why: String(event.reason ?? "") };

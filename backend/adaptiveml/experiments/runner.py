@@ -45,8 +45,10 @@ def sea_config(
 
 def _run_serialised(cfg_json: str, trial_dir: str | None = None) -> dict:
     from adaptiveml.engine import run_trial
+    from adaptiveml.engine.steady import keep_full_speed
     from adaptiveml.results import write_trial
 
+    keep_full_speed()
     result = run_trial(TrialConfig.model_validate_json(cfg_json))
     if trial_dir is not None:
         write_trial(result, Path(trial_dir))
@@ -132,8 +134,10 @@ def _run_streaming(cfg_json: str, trial_dir: str | None, out) -> None:
     affected. The cost of sending them is part of the separately reported monitoring time.
     """
     from adaptiveml.engine import run_trial
+    from adaptiveml.engine.steady import keep_full_speed
     from adaptiveml.results import write_trial
 
+    keep_full_speed()
     try:
         cfg = TrialConfig.model_validate_json(cfg_json)
         warmup = cfg.evaluation.warmup
