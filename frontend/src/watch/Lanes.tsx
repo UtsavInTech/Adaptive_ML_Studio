@@ -74,6 +74,18 @@ function Events({ state, from, now }: { state: WatchState; from: number; now: nu
   );
 }
 
+/** What the marks mean. The same four, wherever these rows appear. */
+export function LanesKey() {
+  return (
+    <ul className="stage-key live-key">
+      <li><i className="up" />Up: attacks caught</li>
+      <li><i className="asking" />Light blue: ours has noticed and is asking</li>
+      <li><i className="missed" />Down, red: attacks missed</li>
+      <li><i className="false" />Down, amber: false alarms</li>
+    </ul>
+  );
+}
+
 export default function Lanes({ state }: { state: WatchState }) {
   const lanes = state.lanes, t = state.totals;
   if (!lanes || !t) return null;

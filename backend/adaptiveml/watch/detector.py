@@ -65,6 +65,33 @@ def vector(x: dict) -> np.ndarray:
     return Reviewer.squash(np.fromiter((x[f] for f in FEATURES), dtype=np.float64, count=len(FEATURES))) * _SCALE
 
 
+class _Points:
+    """Remembered connections as points, each with an owner. One growing block of memory, so that a lookup
+    stays fast with thousands of them."""
+
+    def __init__(self):
+        self._v, self._owner, self.n = np.empty((256, len(FEATURES)), dtype=np.float32), np.empty(256, dtype=np.int64), 0
+
+    def add(self, v: np.ndarray, owner: int) -> None:
+        if self.n == len(self._v):
+            self._v = np.concatenate([self._v, np.empty_like(self._v)])
+            self._owner = np.concatenate([self._owner, np.empty_like(self._owner)])
+        self._v[self.n], self._owner[self.n] = v, owner
+        self.n += 1
+
+    def nearest(self, v: np.ndarray) -> tuple[float, int]:
+        """The distance to the closest point, and whose it is."""
+        if not self.n:
+            return np.inf, -1
+        d = np.abs(self._v[:self.n] - v).sum(axis=1)
+        k = int(d.argmin())
+        return float(d[k]), int(self._owner[k])
+
+    def nearest_of(self, owner: int, v: np.ndarray) -> float:
+        mine = self._v[:self.n][self._owner[:self.n] == owner]
+        return float(np.abs(mine - v).sum(axis=1).min()) if len(mine) else np.inf
+
+
 @dataclass(slots=True)
 class Kind:
     """A group of connections alike that the person was asked about."""
@@ -92,8 +119,7 @@ class LiveDetector:
         self.learn_first, self.group_size, self.radius, self.seed = learn_first, group_size, radius, seed
         self.kinds: list[Kind] = []
         self.first_rows: list[dict] = []       # the learning connections
-        self._centres = np.empty((0, len(FEATURES)), dtype=np.float32)
-        self._owner: list[int] = []            # per centre: the kind's id, or -1 for ordinary traffic
+        self._usual, self._asked = _Points(), _Points()  # ordinary traffic; the questions' traffic
         self.ordinary: deque = deque(maxlen=KEEP)  # ordinary connections to practise between attacks
         self._recent: deque = deque(maxlen=RECENT)
         self.unfamiliar = 0                    # connections that resembled nothing and were too few to ask about
@@ -136,14 +162,15 @@ class LiveDetector:
         if not self.ready:
             self.first_rows.append(x)
             self.ordinary.append(x)
-            if self._resembles(v)[1] > self.radius / 2:
-                self._add_centre(v, -1)
+            if self._usual.nearest(v)[0] > self.radius / 2:
+                self._usual.add(v, -1)
             self._learn(x, False)
             return Verdict(NORMAL, None, perf_counter_ns() - start)
         level = self.control.levels[self.control.level].name
-        owner, near, near_ordinary = self._resembles(v)
-        k = None if owner is None or owner < 0 else self.kinds[owner]
-        if owner is None:
+        near_ordinary, _ = self._usual.nearest(v)
+        near, owner = self._asked.nearest(v)
+        k = self.kinds[owner] if near < near_ordinary else None
+        if min(near, near_ordinary) > self.radius:
             says, kind = self._unfamiliar(c, x, v, now)
         elif k is None:
             says, kind = NORMAL, None
@@ -156,27 +183,13 @@ class LiveDetector:
             k.seen += 1
             k.rows.append(x)
             if near > self.radius / 2 and c.src == k.facts["senders"][0]:
-                self._add_centre(v, k.id)
+                self._asked.add(v, k.id)
             if k.attack is None:
                 says = ASKING
             else:
                 k.own.append(self._learn(x, k.attack) == k.attack)
                 says = ATTACK if k.attack else NORMAL
         return Verdict(says, kind, perf_counter_ns() - start, level)
-
-    def _resembles(self, v: np.ndarray) -> tuple[int | None, float, float]:
-        """Whose traffic is closest (a question's id, -1 for ordinary, None if nothing is within the radius),
-        its distance, and the distance to the closest ordinary traffic."""
-        if not len(self._centres):
-            return None, np.inf, np.inf
-        d = np.abs(self._centres - v).sum(axis=1)
-        k = int(d.argmin())
-        ordinary = d[np.array(self._owner) < 0]
-        return (self._owner[k] if d[k] <= self.radius else None), float(d[k]), float(ordinary.min()) if len(ordinary) else np.inf
-
-    def _add_centre(self, v: np.ndarray, owner: int) -> None:
-        self._centres = np.vstack([self._centres, v])
-        self._owner.append(owner)
 
     def _unfamiliar(self, c: Connection, x: dict, v: np.ndarray, now: float) -> tuple[str, int | None]:
         recent = self._recent
@@ -195,17 +208,13 @@ class LiveDetector:
             kind = Kind(len(self.kinds), now, about)
             self.kinds.append(kind)
         for r in reversed(group):  # the newest first: what comes next resembles it most
-            if self._distance_to(kind.id, r[3]) > self.radius / 2:
-                self._add_centre(r[3], kind.id)
+            if self._asked.nearest_of(kind.id, r[3]) > self.radius / 2:
+                self._asked.add(r[3], kind.id)
         kind.seen += len(group)
         kind.rows.extend(r[2] for r in group)
         taken = {id(r) for r in group}
         self._recent = deque((r for r in recent if id(r) not in taken), maxlen=RECENT)
         return ASKING, kind.id
-
-    def _distance_to(self, owner: int, v: np.ndarray) -> float:
-        mine = [k for k, o in enumerate(self._owner) if o == owner]
-        return float(np.abs(self._centres[mine] - v).sum(axis=1).min()) if mine else np.inf
 
     # ------------------------------------------------------------------ the person
     def answer(self, kind_id: int, attack: bool, now: float) -> int:

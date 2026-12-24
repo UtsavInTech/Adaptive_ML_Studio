@@ -47,6 +47,8 @@ PRESETS_DIR = Path(__file__).resolve().parents[2] / "presets"
 FRONTEND_DIST = REPO_ROOT / "frontend" / "dist"
 TRACEABILITY = REPO_ROOT / "docs" / "traceability.yaml"
 
+HEARTBEAT_S = 4
+
 hub = Hub()
 live = LiveRunManager(hub)
 jobs = ExperimentJobs(hub.publish)
@@ -227,9 +229,11 @@ async def live_stream(request: Request) -> StreamingResponse:
             yield f"event: hello\ndata: {json.dumps({'seq': hub.seq})}\n\n"
             while not await request.is_disconnected():
                 try:
-                    message = await asyncio.wait_for(q.get(), timeout=15)
+                    message = await asyncio.wait_for(q.get(), timeout=HEARTBEAT_S)
                 except asyncio.TimeoutError:
-                    yield ": keep-alive\n\n"
+                    # A sign of life the page can hear. If the server dies suddenly, a proxy in between may
+                    # keep the page's connection open, and silence is then the only clue (lib/live.ts).
+                    yield "event: ping\ndata: {}\n\n"
                     continue
                 if message is None:  # dropped as too slow: the client reconnects and resyncs
                     break

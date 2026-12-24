@@ -19,7 +19,17 @@ const LEVELS: { key: keyof Levels; name: string; when: string; does: string }[] 
   { key: "full", name: "Full", when: "Mistakes rise, or the traffic changes", does: "Learns from every connection" },
 ];
 
+const LIVE = [
+  { title: "The first minute is normal", text: "Someone starts it at a quiet moment. From the first 250 connections it learns what ordinary traffic looks like on this network." },
+  { title: "Something new gathers", text: "One odd connection is nothing. When 15 come together that resemble nothing it knows, it stops and looks." },
+  { title: "It asks one question", text: "“One computer tried 15 doors in half a second, and all were refused. Is this an attack?” A person says yes or no." },
+  { title: "It learns from the answer", text: "It learns every connection of that kind, and practises ordinary ones in between so that it does not forget them. Next time it needs no help." },
+];
+
 const WORDS = [
+  { term: "Connection", text: "One conversation between two computers, from hello to goodbye. Opening a web page makes a few." },
+  { term: "Packet", text: "A connection travels in small pieces. The live detector keeps each piece’s size, time and addresses, never its content." },
+  { term: "Port", text: "A numbered door of a computer. A website usually answers at door 80. A port scan knocks on many doors to find an open one." },
   { term: "Concept drift", text: "The traffic changes, so what the detector learned earlier no longer fits. A new kind of attack is one example." },
   { term: "False alarm", text: "Normal traffic called an attack by mistake." },
   { term: "Label", text: "The right answer for a connection: normal or attack." },
@@ -68,6 +78,34 @@ export default function How() {
               ))}
             </tbody>
           </table>
+        </div>
+      </section>
+
+      <section>
+        <h2>Live, nobody tells it the right answer</h2>
+        <p className="intro">On the recorded days the right answer follows each guess. On a real network it does not come at all, so ours asks a person, and asks as little as it can.</p>
+        <ol className="loop">
+          {LIVE.map((step) => <li key={step.title}><strong>{step.title}</strong><p>{step.text}</p></li>)}
+        </ol>
+      </section>
+
+      <section className="split">
+        <div>
+          <h2>Why it also looks at the sender</h2>
+          <p>
+            One wrong password looks exactly like one ordinary login. Only the crowd gives the attack away: a visitor opens about five
+            connections in ten seconds, an attacker a hundred. So next to the 83 measurements of a connection, the live detector counts how many its
+            sender made, to how many doors, and how many were refused.
+          </p>
+          <p>Without those three numbers it caught no password guessing at all. It never uses the sender’s address: every practice attack comes from a new one.</p>
+        </div>
+        <div>
+          <h2>What if the person is wrong?</h2>
+          <p>
+            It believes the answer, and makes mistakes until somebody notices. The answer can be changed at any time. Then it throws away what it learned
+            and learns again from the same connections with the right answer, which takes about a second.
+          </p>
+          <p>A connection it had to decide by itself is never used for learning. A guess is not a fact.</p>
         </div>
       </section>
 

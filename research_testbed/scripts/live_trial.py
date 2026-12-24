@@ -4,10 +4,13 @@
     2. backend/.venv/Scripts/python.exe research_testbed/scripts/live_trial.py
     3. Click Yes when Windows asks for permission.
 
-It waits until the detector has learned what normal looks like, then starts every practice attack and the
-harmless backup, twice each, and answers each question `--answer-after` seconds after it appears, always
-correctly. The packet records (never content) go to data/live/, which is not in git, so that
-live_report.py can replay the same traffic through other versions of the detector.
+It waits until the detector has learned what normal looks like, then plays `--rounds` rounds. In a round,
+every practice attack and the harmless backup happen twice, in an order that differs from round to round,
+and before each round there is a quiet stretch long enough for a new detector to learn in. Questions are
+answered `--answer-after` seconds after they appear, always correctly.
+
+The packet records (never content) go to data/live/, which is not in git, so that live_report.py can
+replay the same traffic: there, every round is judged by a detector that knows nothing yet.
 """
 from __future__ import annotations
 
@@ -19,7 +22,7 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 APP = "http://127.0.0.1:8000/api/watch"
-PROGRAMME = ("scan", "guess", "flood", "backup", "scan", "guess", "flood", "backup")
+ORDERS = (("scan", "guess", "flood", "backup"), ("flood", "backup", "guess", "scan"), ("guess", "scan", "backup", "flood"))
 ATTACKERS = ("127.0.0.6", "127.0.0.7")
 
 
@@ -54,16 +57,18 @@ def watch_until(done, answer_after: float, quiet: list) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--answer-after", type=float, default=6, help="seconds the person needs")
-    parser.add_argument("--pause", type=float, default=8, help="quiet seconds between two events")
+    parser.add_argument("--pause", type=float, default=6, help="quiet seconds between two events")
+    parser.add_argument("--quiet", type=float, default=55, help="quiet seconds before a round after the first")
+    parser.add_argument("--rounds", type=int, default=1, choices=range(1, len(ORDERS) + 1))
     args = parser.parse_args()
     answered: list = []
     recording = ask("/start", {"record": True})["recording"]
     print("Click Yes in the Windows box.", flush=True)
     state = watch_until(lambda s: s["phase"] == "watching", args.answer_after, answered)
     print(f"  {state['now']:6.1f} s  learned what normal looks like from {state['learning']['of']} connections", flush=True)
-    for kind in PROGRAMME:
-        begin = ask()["now"]
-        watch_until(lambda s, t=begin: s["now"] - t >= args.pause, args.answer_after, answered)
+    for k, kind in enumerate(kind for order in ORDERS[:args.rounds] for kind in order * 2):
+        begin, wait = ask()["now"], args.quiet if k and k % 8 == 0 else args.pause
+        watch_until(lambda s, t=begin, w=wait: s["now"] - t >= w, args.answer_after, answered)
         n = len(ask()["events"])
         ask("/act", {"kind": kind})
         state = watch_until(lambda s, n=n: len(s["events"]) > n and s["events"][n]["to"] is not None, args.answer_after, answered)

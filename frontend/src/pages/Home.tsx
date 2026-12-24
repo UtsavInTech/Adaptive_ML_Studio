@@ -1,22 +1,27 @@
-/** Home: what the project is, in the time it takes to read one screen. The picture is a recording of a
- *  real run and the table is read from the saved reports; nothing here is an illustration. */
+/** Home: what the project is, in the time it takes to read one screen. The picture is a recorded live
+ *  session on our laptop and the table is read from the saved reports; nothing here is an illustration. */
 
 import ComparisonTable from "../components/ComparisonTable";
 import NextLink from "../components/NextLink";
-import recording from "../demo/friday.json";
-import Stage, { StageKey } from "../demo/Stage";
-import { blocksReady, stretches, totals, type DemoFile } from "../demo/replay";
 import { REPORTS } from "../lib/reports";
-import { comparison, lessTime, limitWords, percent, whole } from "../lib/results";
+import { comparison, lessTime, limitWords, percent } from "../lib/results";
 import { href } from "../lib/router";
+import Lanes, { LanesKey } from "../watch/Lanes";
+import data from "../watch/recorded.json";
+import { stateAt, type Recorded } from "../watch/recorded";
+import { percent as share, type WatchEvent } from "../watch/story";
 
-const demo = recording as unknown as DemoFile;
-const END = blocksReady(demo.tracks);
-const NEW = stretches(demo).find((s) => s.key === "new")!.first;
+const recording = data as unknown as Recorded;
+/** The learning, and everything that happened for the first time: up to just before the first repeat. */
+const again = recording.events.find((e, i) => recording.events.slice(0, i).some((x) => x.kind === e.kind));
+const PICTURE = stateAt(recording, Math.min(179, (again?.from ?? 180) - 1));
+const first = (kind: string): WatchEvent => stateAt(recording, recording.seconds).events!.find((e) => e.kind === kind)!;
+const day = new Date(recording.recorded.utc).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
 export default function Home() {
   const small = comparison(REPORTS.heldout, REPORTS.once, "small_sim");
-  const frozen = totals(demo.tracks.static, NEW, END), ours = totals(demo.tracks.effort, NEW, END);
+  const guess = first("guess"), flood = first("flood");
+  const missed = guess.seen + flood.seen - (guess.once.attack ?? 0) - (flood.once.attack ?? 0);
   return (
     <div className="story home">
       <header className="opening">
@@ -27,7 +32,7 @@ export default function Home() {
             needs more computing time than a small device has. Ours works hard only when something changes.
           </p>
           <p className="actions">
-            <a className="btn primary lg" href={href({ page: "demo" })}>Watch it meet a new attack</a>
+            <a className="btn primary lg" href={href({ page: "watch" })}>Watch it live on this laptop</a>
             <a className="btn lg" href={href({ page: "results" })}>See the results</a>
           </p>
         </div>
@@ -35,14 +40,15 @@ export default function Home() {
 
       <figure className="stage-figure">
         <figcaption>
-          <h2>Friday, 15:56: an attack none of them had seen</h2>
+          <h2>On our laptop: the same real traffic, two detectors</h2>
           <p>
-            Each row is one detector watching the same traffic. The one that had stopped learning missed {whole(frozen.missed)} attack
-            connections. Ours missed {whole(ours.missed)}.
+            The first is a deep network that studied 2.1 million recorded connections and then stopped learning. It missed {share(missed, guess.seen + flood.seen)} of
+            the password guessing and the flood. Ours had watched this network for less than a minute, and asked a person when it was unsure.
           </p>
         </figcaption>
-        <div className="stage-box"><Stage demo={demo} tracks={demo.tracks} shown={END} /></div>
-        <StageKey />
+        <div className="stage-box"><Lanes state={PICTURE} /></div>
+        <LanesKey />
+        <p className="small">Recorded on {day}. The attacks were our own and could not leave the laptop.</p>
       </figure>
 
       {small && (
@@ -58,10 +64,11 @@ export default function Home() {
       {small?.sides.joint && (
         <section>
           <h2>What we did</h2>
-          <ol className="did">
+          <ol className="did four">
             <li><strong>We started from our own review paper.</strong> It proposed five rules for detectors that must adapt on small devices, and said they were still untested.</li>
             <li><strong>We tested the rules</strong> on 2.1 million recorded connections. They caught {percent(small.sides.joint.caught)} of the attacks, but needed {limitWords(small.sides.joint.us!, small.limitUs).replace(" over the limit", "")} more time than the device allows.</li>
             <li><strong>We designed our own controller.</strong> It caught {percent(small.sides.effort.caught)} with {lessTime(small.sides.effort.us!, small.sides.joint.us!)} computing time than the rules.</li>
+            <li><strong>We took it off the recording.</strong> It now reads real network traffic on a laptop. Nobody gives it the right answers there, so it asks a person about what is new.</li>
           </ol>
         </section>
       )}
@@ -69,9 +76,9 @@ export default function Home() {
       <section>
         <h2>What it cannot do yet</h2>
         <ul className="limits-list">
-          <li><strong>Work without being told the right answer.</strong> In these tests it learns the truth right after each guess. In real life the truth comes late, and then it does much worse. <a href={href({ page: "results" })}>We tested a way around this.</a></li>
-          <li><strong>Prove itself on a real device.</strong> A laptop imitated the small device’s time limit. No router or Raspberry Pi has run it.</li>
-          <li><strong>Catch very rare attacks.</strong> It mostly misses the kinds with fewer than about 100 connections in the week.</li>
+          <li><strong>Work without a person.</strong> On the recorded days it is told the right answer after each guess. Live, somebody has to answer its questions, and it believes them. A wrong answer misleads it until it is corrected.</li>
+          <li><strong>Prove itself on a real network.</strong> Live, it has only watched a practice network inside one laptop, with programs as visitors. No college or company network has used it, and no router or Raspberry Pi has run it.</li>
+          <li><strong>Catch attacks that are slow or rare.</strong> One wrong password every few seconds looks like an ordinary visitor. In the recorded week it mostly misses the kinds with fewer than about 100 connections.</li>
         </ul>
       </section>
 

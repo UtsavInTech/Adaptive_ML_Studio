@@ -1,13 +1,15 @@
 /** Live: the detector on this laptop, on real network traffic, now. A practice network runs inside the
- *  laptop; the person launches safe attacks on it and answers the detector's questions. */
+ *  laptop; the person launches safe attacks on it and answers the detector's questions. On a computer that
+ *  cannot read traffic, the same page plays a recorded session. */
 
 import { useEffect, useState } from "react";
 
 import NextLink from "../components/NextLink";
 import { watchActions } from "../lib/api";
 import { store, useLive } from "../lib/live";
-import { href } from "../lib/router";
-import Lanes from "../watch/Lanes";
+import Lanes, { LanesKey } from "../watch/Lanes";
+import data from "../watch/recorded.json";
+import { stateAt, type Recorded } from "../watch/recorded";
 import { answeredWrongly, count, describe, earlier, headline, percent, running, waiting, type FeedRow, type Offer, type Question, type WatchEvent, type WatchState } from "../watch/story";
 
 const WHAT: Record<string, string> = {
@@ -17,10 +19,18 @@ const WHAT: Record<string, string> = {
   backup: "The office computer stores 60 files. Unusual, but fine",
 };
 const ORDER = ["scan", "guess", "flood", "backup"];
+const recording = data as unknown as Recorded;
+const SPEEDS = [1, 2, 4];
+const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
 export default function Watch() {
   useLive();
-  const state = store.watch;
+  /** Seconds into the recorded session, or null for the live page. */
+  const [replay, setReplay] = useState<number | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const [speed, setSpeed] = useState(1);
+  const state: WatchState = replay === null ? store.watch : stateAt(recording, replay);
+  const recorded = replay !== null;
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const online = store.connection === "live";
@@ -40,9 +50,26 @@ export default function Watch() {
     }
   };
 
+  useEffect(() => {
+    if (!playing) return;
+    let last = performance.now();
+    const timer = window.setInterval(() => {
+      const seconds = Math.min(1, (performance.now() - last) / 1000); // a hidden tab does not jump ahead
+      last = performance.now();
+      setReplay((t) => (t === null ? t : Math.min(recording.seconds, t + seconds * speed)));
+    }, 200);
+    return () => window.clearInterval(timer);
+  }, [playing, speed]);
+  useEffect(() => { if (recorded && phase === "stopped") setPlaying(false); }, [recorded, phase]);
+  const play = () => {
+    setProblem(null);
+    setReplay(recorded && phase !== "stopped" ? replay : 0);
+    setPlaying(true);
+  };
+
   // Y and N answer an open question, so a presenter need not aim with the mouse.
   useEffect(() => {
-    if (!question || phase !== "watching") return;
+    if (!question || recorded || phase !== "watching") return;
     const press = (event: KeyboardEvent) => {
       if (event.ctrlKey || event.altKey || event.metaKey || (event.target as HTMLElement).closest("input, textarea, select")) return;
       const key = event.key.toLowerCase();
@@ -50,7 +77,7 @@ export default function Watch() {
     };
     window.addEventListener("keydown", press);
     return () => window.removeEventListener("keydown", press);
-  }, [question?.id, phase]);
+  }, [question?.id, phase, recorded]);
 
   const now = headline(state);
   return (
@@ -61,34 +88,44 @@ export default function Watch() {
           <p>{now.text}</p>
         </div>
         <div className="demo-controls">
-          {active
+          {recorded ? (
+            <>
+              <button type="button" className="btn primary lg" onClick={() => (playing ? setPlaying(false) : play())}>{playing ? "Pause" : phase === "stopped" ? "Play again" : "Continue"}</button>
+              <div className="speeds" role="group" aria-label="Speed">
+                {SPEEDS.map((s) => <button type="button" key={s} aria-pressed={speed === s} onClick={() => setSpeed(s)}>{s}×</button>)}
+              </div>
+            </>
+          ) : active
             ? <button type="button" className="btn lg" onClick={() => void act(watchActions.stop)} disabled={busy}>Stop</button>
             : <button type="button" className="btn primary lg" onClick={() => void act(() => watchActions.start())} disabled={busy || !online || !!state.cannot_run}>{phase === "idle" ? "Start watching" : "Start again"}</button>}
         </div>
       </header>
 
       {problem && <p className="note bad" role="alert"><strong>That did not work.</strong> {problem}</p>}
-      {state.cannot_run && <p className="note">{state.cannot_run} <a href={href({ page: "demo" })}>Watch the replay of a recorded attack instead.</a></p>}
-      {!online && <p className="note">The server is not answering, so there is nothing to watch live. <a href={href({ page: "demo" })}>The replay works without it.</a></p>}
+      {recorded ? (
+        <p className="note">
+          This is a recording of a real session on {day(recording.recorded.utc)}, without the traffic itself. In it, every question was answered after {recording.answer_after} seconds.{" "}
+          {!active && <button type="button" className="link" onClick={() => { setPlaying(false); setReplay(null); }}>Back to live</button>}
+        </p>
+      ) : (state.cannot_run || !online) ? (
+        <p className="note">{online ? state.cannot_run : "The server is not answering, so nothing can be watched live."} <button type="button" className="link" onClick={play}>Play a recorded session instead</button></p>
+      ) : !active && (
+        <p className="small watch-alternative">No time, or no permission? <button type="button" className="link" onClick={play}>Play a recorded session</button> instead.</p>
+      )}
 
       {phase === "idle" || phase === "permission" || phase === "failed" ? <Before /> : (
         <>
           <div className="watch-main">
             <div>
               <div className="stage-box"><Lanes state={state} /></div>
-              <ul className="stage-key">
-                <li><i className="up" />Up: attacks caught</li>
-                <li><i className="asking" />Light blue: ours has noticed and is asking you</li>
-                <li><i className="missed" />Down, red: attacks missed</li>
-                <li><i className="false" />Down, amber: false alarms</li>
-              </ul>
+              <LanesKey />
             </div>
-            <Side state={state} question={question} busy={busy} act={act} />
+            <Side state={state} question={question} busy={busy || recorded} recorded={recorded} act={act} />
           </div>
           <Attacks state={state} />
           <div className="split watch-below">
-            <Learned state={state} busy={busy || phase !== "watching"} act={act} />
-            <Feed rows={state.feed ?? []} site={state.site} />
+            <Learned state={state} busy={busy || recorded || phase !== "watching"} act={act} />
+            {!recorded && <Feed rows={state.feed ?? []} site={state.site} />}
           </div>
         </>
       )}
@@ -121,7 +158,7 @@ function Before() {
 type Act = (call: () => Promise<unknown>) => Promise<void>;
 
 /** The person's part: the open question, or something to launch. */
-function Side({ state, question, busy, act }: { state: WatchState; question?: Question; busy: boolean; act: Act }) {
+function Side({ state, question, busy, recorded, act }: { state: WatchState; question?: Question; busy: boolean; recorded: boolean; act: Act }) {
   if (state.phase === "learning") {
     const { done, of } = state.learning ?? { done: 0, of: 1 };
     return (
@@ -132,7 +169,7 @@ function Side({ state, question, busy, act }: { state: WatchState; question?: Qu
       </aside>
     );
   }
-  if (state.phase === "stopped") return <aside className="watch-side"><h2>Finished</h2><p>{count(state.packets ?? 0)} packets read.</p></aside>;
+  if (state.phase === "stopped") return <aside className="watch-side"><h2>Finished</h2>{state.packets !== undefined && <p>{count(state.packets)} packets read.</p>}</aside>;
   if (question) {
     return (
       <aside className="watch-side asks" role="alertdialog" aria-labelledby="watch-question">
@@ -142,11 +179,20 @@ function Side({ state, question, busy, act }: { state: WatchState; question?: Qu
           <button type="button" className="btn primary lg" disabled={busy} onClick={() => void act(() => watchActions.answer(question.id, true))}>Yes, an attack</button>
           <button type="button" className="btn lg" disabled={busy} onClick={() => void act(() => watchActions.answer(question.id, false))}>No, this is normal</button>
         </div>
-        <p className="small">Or press Y or N.</p>
+        <p className="small">{recorded ? "In this recording, the answer comes by itself." : "Or press Y or N."}</p>
       </aside>
     );
   }
   const current = running(state);
+  if (recorded) {
+    return (
+      <aside className="watch-side">
+        <h2>{current ? `${current.name} is running` : "Quiet, only visitors"}</h2>
+        <p>{current ? `${WHAT[current.kind]}.` : "Twelve visitors read pages, log in and download notes."}</p>
+        <p className="small">Live, this is where you launch the attacks and answer the questions.</p>
+      </aside>
+    );
+  }
   const last = state.events?.[state.events.length - 1];
   const wrong = last && state.questions?.find((q) => q.id === last.question && answeredWrongly(state, q));
   const offers = [...(state.events_offered ?? [])].sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));

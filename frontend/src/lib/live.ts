@@ -163,10 +163,28 @@ async function resync() {
 }
 
 const RECONNECT_MS = 2000;
+/** The server sends something at least every 4 seconds. Nothing for this long means it is gone, even if
+ *  the browser still thinks the connection is open. */
+export const SILENCE_MS = 12_000;
+let heard = 0;
+let watchdog = 0;
+
+export const isSilent = (last: number, now: number): boolean => now - last > SILENCE_MS;
 
 function connect() {
   source = new EventSource("/api/live/stream");
+  heard = Date.now();
+  watchdog ||= window.setInterval(() => {
+    if (source && source.readyState !== EventSource.CLOSED && isSilent(heard, Date.now())) {
+      source.close();
+      store.connection = "offline";
+      bump();
+      connect();
+    }
+  }, 3000);
+  for (const type of ["hello", "ping"]) source.addEventListener(type, () => { heard = Date.now(); });
   source.onopen = () => {
+    heard = Date.now();
     store.connection = "live";
     void resync();
     bump();
@@ -191,6 +209,7 @@ function connect() {
   };
   for (const type of ["run_started", "status", "blocks", "events", "extras", "resources", "final", "error", "experiment_progress", "watch"]) {
     source.addEventListener(type, (e) => {
+      heard = Date.now();
       const { data } = (e as MessageEvent) ?? {};
       // A keep-alive or an empty frame is not an error. A malformed one must not throw out of the
       // handler either: the stream keeps running and the next resync restores the true state.
