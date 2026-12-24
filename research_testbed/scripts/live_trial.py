@@ -22,7 +22,8 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 APP = "http://127.0.0.1:8000/api/watch"
-ORDERS = (("scan", "guess", "flood", "backup"), ("flood", "backup", "guess", "scan"), ("guess", "scan", "backup", "flood"))
+ORDERS = (("scan", "guess", "flood", "backup"), ("flood", "backup", "guess", "scan"), ("guess", "scan", "backup", "flood"),
+          ("backup", "flood", "scan", "guess"), ("guess", "flood", "backup", "scan"), ("scan", "backup", "flood", "guess"))
 ATTACKERS = ("127.0.0.6", "127.0.0.7")
 
 

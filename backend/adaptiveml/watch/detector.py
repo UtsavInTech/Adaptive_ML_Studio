@@ -12,16 +12,19 @@ nobody supplies one. So the live detector has two sources of truth, and learns f
 How a connection is judged:
 - like ordinary traffic from the learning time, or like something the person has answered → that answer;
 - like a group that is waiting for an answer → "asking";
-- like both ordinary traffic and an attack, or like nothing known → the model decides.
+- like both ordinary traffic and an attack → the model decides;
+- like nothing known → normal, unless the connection itself is like one that was called an attack and the
+  model says so too. (A known attack from a new computer starts this way.)
 
-The model is "Ours" from the results: the same tree, drift detection and effort controller, with the
-small device's limits. It learns every connection whose kind is known, including those that came while
-the question waited. A connection the model had to decide is judged but never learned from: a guess is
-not a fact.
+The model is a small neural network that keeps learning, and works hard only when it matters (network.py).
+The first version used the tree of the main results (tree.py, `model="tree"`); reports/live compares the
+two on the same traffic. It is given every connection whose kind is known, including those that came while
+the question waited. A connection the model had to decide is judged but never learned from: a guess is not
+a fact.
 
 An answer teaches many connections of one sort at once, and a model that sees nothing but attacks for a
-while ends up calling everything an attack. So between them it practises kept connections of the other
-sort, one for one.
+while ends up calling everything an attack. So it practises earlier connections of the other sort along
+with them, one for one.
 
 One sender doing one thing is one question. An attack changes as it gets going (its sender's numbers
 climb), so a group may grow with it, and a second group from the same sender joins the question that is
@@ -46,13 +49,10 @@ from time import perf_counter_ns
 
 import numpy as np
 
-from adaptiveml.config import EvaluationConfig, FeatureSelectionConfig, PipelineConfig, TrialConfig, derive_seed
-from adaptiveml.config.profiles import SMALL_SIM, apply_profile, per_sample_budget_ns
-from adaptiveml.effort_controller import EffortController
-from adaptiveml.pipeline import MethodPipeline, method_spec
 from adaptiveml.review import Reviewer
 from adaptiveml.watch import connections, senders
 from adaptiveml.watch.connections import Connection
+from adaptiveml.watch.network import NetworkLearner
 
 FEATURES = (*connections.FEATURES, *senders.FEATURES)
 SENDER_WEIGHT = 0.5
@@ -65,36 +65,45 @@ NORMAL, ATTACK, ASKING = "normal", "attack", "asking"
 _SCALE = np.array([1 / len(connections.FEATURES)] * len(connections.FEATURES) + [SENDER_WEIGHT] * len(senders.FEATURES), dtype=np.float32)
 
 
-def vector(x: dict) -> np.ndarray:
-    """A connection as a point: the distance between two is the sum of absolute differences."""
-    return Reviewer.squash(np.fromiter((x[f] for f in FEATURES), dtype=np.float64, count=len(FEATURES))) * _SCALE
+def on_log_scale(x: dict) -> np.ndarray:
+    return Reviewer.squash(np.fromiter((x[f] for f in FEATURES), dtype=np.float64, count=len(FEATURES)))
 
 
 class _Points:
-    """Remembered connections as points, each with an owner. One growing block of memory, so that a lookup
-    stays fast with thousands of them."""
+    """Remembered connections as points, each with an owner. Growing blocks of memory, so that a lookup stays
+    fast with thousands of them. Only points within `reach` matter, and most are farther away. Eight part sums
+    per point show which: two points are at least as far apart as their part sums."""
 
-    def __init__(self):
-        self._v, self._owner, self.n = np.empty((256, len(FEATURES)), dtype=np.float32), np.empty(256, dtype=np.int64), 0
+    PARTS = np.arange(0, len(FEATURES), 11)
+    MANY = 300  # with fewer points it is quicker to compare them all
+
+    def __init__(self, reach: float):
+        self.reach, self.n = reach, 0
+        self._v, self._parts = np.empty((256, len(FEATURES)), dtype=np.float32), np.empty((256, len(self.PARTS)), dtype=np.float32)
+        self._owner = np.empty(256, dtype=np.int64)
 
     def add(self, v: np.ndarray, owner: int) -> None:
         if self.n == len(self._v):
-            self._v = np.concatenate([self._v, np.empty_like(self._v)])
-            self._owner = np.concatenate([self._owner, np.empty_like(self._owner)])
-        self._v[self.n], self._owner[self.n] = v, owner
+            self._v, self._parts, self._owner = (np.concatenate([a, np.empty_like(a)]) for a in (self._v, self._parts, self._owner))
+        self._v[self.n], self._parts[self.n], self._owner[self.n] = v, np.add.reduceat(v, self.PARTS), owner
         self.n += 1
 
     def nearest(self, v: np.ndarray) -> tuple[float, int]:
-        """The distance to the closest point, and whose it is."""
-        if not self.n:
+        """The distance to the closest point, and whose it is. Right if within reach; otherwise only "farther"."""
+        rows = slice(self.n)
+        if self.n > self.MANY:
+            apart = np.abs(self._parts[:self.n] - np.add.reduceat(v, self.PARTS)).sum(axis=1)
+            rows = np.flatnonzero(apart <= self.reach + 0.001)  # a little more, for rounding
+        d = np.abs(self._v[rows] - v).sum(axis=1)
+        if not len(d):
             return np.inf, -1
-        d = np.abs(self._v[:self.n] - v).sum(axis=1)
         k = int(d.argmin())
-        return float(d[k]), int(self._owner[k])
+        return float(d[k]), int(self._owner[rows][k])
 
-    def nearest_of(self, owner: int, v: np.ndarray) -> float:
-        mine = self._v[:self.n][self._owner[:self.n] == owner]
-        return float(np.abs(mine - v).sum(axis=1).min()) if len(mine) else np.inf
+    def nearest_of(self, owners, v: np.ndarray, numbers: int | None = None) -> float:
+        """The distance to the closest point of these owners; with `numbers`, by the first so many numbers only."""
+        mine = self._v[:self.n, :numbers][np.isin(self._owner[:self.n], owners)]
+        return float(np.abs(mine - v[:numbers]).sum(axis=1).min()) if len(mine) else np.inf
 
 
 @dataclass(slots=True)
@@ -125,76 +134,64 @@ class Verdict:
 
 
 class LiveDetector:
-    def __init__(self, *, learn_first: int = 250, group_size: int = 15, radius: float = 0.5, seed: int = 11):
-        self.learn_first, self.group_size, self.radius, self.seed = learn_first, group_size, radius, seed
+    def __init__(self, *, learn_first: int = 250, group_size: int = 15, radius: float = 0.5, seed: int = 11, model: str = "network"):
+        self.learn_first, self.group_size, self.radius, self.seed, self.model_name = learn_first, group_size, radius, seed, model
         self.kinds: list[Kind] = []
-        self.first_rows: list[dict] = []       # the learning connections
-        self._usual, self._asked = _Points(), _Points()  # ordinary traffic; the questions' traffic
-        self.ordinary: deque = deque(maxlen=KEEP)  # ordinary connections to practise between attacks
+        self.first_rows: list = []             # the learning connections
+        self._first_busy: list[float] = []     # how many connections their senders had made
+        self._usual, self._asked = _Points(radius), _Points(radius)  # ordinary traffic; the questions' traffic
         self._recent: deque = deque(maxlen=RECENT)
         self.unfamiliar = 0                    # connections that resembled nothing and were too few to ask about
         self.own: deque = deque(maxlen=PRACTICE_ROWS)  # did the model alone call ordinary traffic normal?
-        self._start_model()
+        self.model = self._new_model()
 
     # ------------------------------------------------------------------ the model
-    def _start_model(self) -> None:
-        # All inputs stay in use: in the learning rows there is only normal traffic, so nothing says yet
-        # which inputs tell an attack apart.
-        cfg = TrialConfig(methods=("effort",), profile=SMALL_SIM, evaluation=EvaluationConfig(warmup=self.learn_first),
-                          pipeline=PipelineConfig(feature_selection=FeatureSelectionConfig(k=len(FEATURES))))
-        self.pipe = MethodPipeline(method_spec("effort", apply_profile(cfg.pipeline, cfg.profile, cap_model_memory=False)), FEATURES,
-                                   warmup=self.learn_first, seed=derive_seed(self.seed, "live"))
-        self.control = EffortController(self.pipe, cfg.controller, cfg.profile.budgets, per_sample_budget_ns(cfg.profile, None))
-        self.learned = 0
+    def _new_model(self):
+        if self.model_name == "tree":
+            from adaptiveml.watch.tree import TreeLearner
 
-    def _learn(self, x: dict, attack: bool) -> bool:
-        """Learn one connection. Returns what the model said about it just before."""
-        said, _, _ = self.control.process(self.learned, x, attack)
-        self.learned += 1
-        self.pipe.events.clear()
-        return bool(said)
+            return TreeLearner(FEATURES, self.learn_first, self.seed)
+        return NetworkLearner(len(FEATURES), self.learn_first, self.seed)
 
-    def _guess(self, x: dict) -> bool:
-        active = self.pipe.active
-        _, scaled = self.pipe.pre.transform(x, active.features)
-        said = active.model.predict_one(scaled)
-        return bool(said)
+    def alone(self, x: dict) -> bool:
+        """What the model says by itself, without the person's answers. For tests and reports; learns nothing."""
+        return self.model.says_attack(self.model.keep(x, on_log_scale(x)))
 
     # ------------------------------------------------------------------ one connection
     @property
     def ready(self) -> bool:
-        return self.learned >= self.learn_first
+        return self.model.learned >= self.learn_first
 
     def judge(self, c: Connection, sender: tuple[float, float, float], now: float) -> Verdict:
         start = perf_counter_ns()
         x = c.x | dict(zip(senders.FEATURES, sender))
-        v = vector(x)
+        log = on_log_scale(x)
+        v, row = log * _SCALE, self.model.keep(x, log)
         if not self.ready:
-            self.first_rows.append(x)
-            self.ordinary.append(x)
+            self.first_rows.append(row)
+            self._first_busy.append(sender[0])
             if self._usual.nearest(v)[0] > self.radius / 2:
                 self._usual.add(v, -1)
-            self._learn(x, False)
+            self.model.learn(row, False)
             return Verdict(NORMAL, None, perf_counter_ns() - start)
-        level = self.control.levels[self.control.level].name
+        level = self.model.level
         near_ordinary, _ = self._usual.nearest(v)
         near, owner = self._asked.nearest(v)
         k = self.kinds[owner] if near < near_ordinary else None
         asks = False
         if min(near, near_ordinary) > self.radius:
             before = len(self.kinds)
-            says, kind = self._unfamiliar(c, x, v, now)
+            says, kind = self._unfamiliar(c, x, row, v, now)
             asks = len(self.kinds) > before
         elif k is None:
             says, kind = NORMAL, None
-            self.ordinary.append(x)
-            self.own.append(not self._learn(x, False))
+            self.own.append(not self.model.learn(row, False))
         elif near_ordinary <= self.radius and k.attack is not False:  # it could be either
-            says, kind = ATTACK if self._guess(x) else NORMAL, None
+            says, kind = ATTACK if self.model.says_attack(row) else NORMAL, None
         else:
             kind = k.id
             k.seen += 1
-            k.rows.append(x)
+            k.rows.append(row)
             if near > self.radius / 2 and c.src == k.facts["senders"][0]:
                 self._asked.add(v, k.id)
             if k.attack is False and self._too_many(k, now):
@@ -206,7 +203,7 @@ class LiveDetector:
             if k.attack is None:
                 says = ASKING
             else:
-                k.own.append(self._learn(x, k.attack) == k.attack)
+                k.own.append(self.model.learn(row, k.attack) == k.attack)
                 says = ATTACK if k.attack else NORMAL
         return Verdict(says, kind, perf_counter_ns() - start, level, asks)
 
@@ -215,9 +212,9 @@ class LiveDetector:
         k.times.append(now)
         return len(k.times) == k.limit and now - k.times[0] <= RECENT_S
 
-    def _unfamiliar(self, c: Connection, x: dict, v: np.ndarray, now: float) -> tuple[str, int | None]:
+    def _unfamiliar(self, c: Connection, x: dict, row, v: np.ndarray, now: float) -> tuple[str, int | None]:
         recent = self._recent
-        recent.append((now, c, x, v))
+        recent.append((now, c, x, v, row))
         while recent[0][0] < now - RECENT_S:
             recent.popleft()
         group = [r for r in recent if r[1].src == c.src]
@@ -225,7 +222,7 @@ class LiveDetector:
             group = [r for r in recent if np.abs(r[3] - v).sum() <= self.radius]
         if len(group) < self.group_size:
             self.unfamiliar += 1
-            return (ATTACK if self._guess(x) else NORMAL), None
+            return (ATTACK if self._like_a_known_attack(v) and self.model.says_attack(row) else NORMAL), None
         about = facts([r[1] for r in group], [r[2] for r in group])
         kind = next((k for k in self.waiting if k.facts["senders"][0] == about["senders"][0]), None)
         if kind is None:
@@ -236,10 +233,16 @@ class LiveDetector:
             if self._asked.nearest_of(kind.id, r[3]) > self.radius / 2:
                 self._asked.add(r[3], kind.id)
         kind.seen += len(group)
-        kind.rows.extend(r[2] for r in group)
+        kind.rows.extend(r[4] for r in group)
         taken = {id(r) for r in group}
         self._recent = deque((r for r in recent if id(r) not in taken), maxlen=RECENT)
         return ASKING, kind.id
+
+    def _like_a_known_attack(self, v: np.ndarray) -> bool:
+        """The connection itself, leaving its sender's behaviour aside, is like one a person called an attack.
+        Without this, anything new would be blamed, because so far everything unusual was an attack."""
+        attacks = [k.id for k in self.kinds if k.attack]
+        return bool(attacks) and self._asked.nearest_of(attacks, v, len(connections.FEATURES)) <= self.radius
 
     # ------------------------------------------------------------------ the person
     def answer(self, kind_id: int, attack: bool, now: float) -> int:
@@ -251,9 +254,9 @@ class LiveDetector:
         kind.attack, kind.answered_at = attack, now
         kind.own.clear()
         if changed:
-            self._start_model()
-            for x in self.first_rows:
-                self._learn(x, False)
+            self.model = self._new_model()
+            for row in self.first_rows:
+                self.model.learn(row, False)
             for k in self.kinds:
                 k.taught = None
                 if k.attack is not None:
@@ -264,16 +267,12 @@ class LiveDetector:
 
     def _teach(self, kind: Kind) -> None:
         kind.taught = kind.attack
-        other = list(self.ordinary) if kind.attack else [x for k in self.kinds if k.attack for x in k.rows]
-        for j, x in enumerate(kind.rows):
-            self._learn(x, kind.attack)
-            if other:
-                self._learn(other[-1 - j % len(other)], not kind.attack)
+        self.model.lesson(kind.rows, kind.attack)
 
     @property
     def usual(self) -> int | None:
         """How many connections an ordinary sender finishes in ten seconds, from the learning time."""
-        return round(median(x[senders.FEATURES[0]] for x in self.first_rows)) if self.ready else None
+        return round(median(self._first_busy)) if self.ready else None
 
     @property
     def waiting(self) -> list[Kind]:

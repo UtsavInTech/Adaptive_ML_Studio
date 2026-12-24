@@ -1,10 +1,13 @@
 # The live detector
 
 Real network traffic of the practice network inside one Windows laptop, read from the network card: a small website,
-twelve visitors played by programs, and safe attacks. 3 rounds were recorded with the attacks in different
+twelve visitors played by programs, and safe attacks. 5 rounds were recorded with the attacks in different
 orders; every round is judged by a new detector that starts from the 250 connections before it. In a round, each attack
 comes twice, from two addresses. The person was simulated: correct answers, 6 seconds after the question. Every version
 judged the same recording. Script: `research_testbed/scripts/live_report.py`.
+
+Rounds 1 and 2 were used to choose between designs. **All tables here show rounds 3, 4 and 5**, which were replayed once, after
+the design was fixed.
 
 ## Attack connections called an attack
 
@@ -12,15 +15,16 @@ Mean over the rounds, lowest and highest round in brackets. The first time inclu
 
 | Version | Port scan, first time | Port scan, second time | Password guessing, first time | Password guessing, second time | Request flood, first time | Request flood, second time |
 |---|--:|--:|--:|--:|--:|--:|
-| ours | 74.6 % (74 % to 75 %) | 100.0 % (100 % to 100 %) | 69.7 % (53 % to 93 %) | 92.1 % (91 % to 93 %) | 89.5 % (74 % to 99 %) | 97.3 % (95 % to 99 %) |
-| model alone | 82.1 % (74 % to 97 %) | 99.8 % (99 % to 99 %) | 69.0 % (52 % to 92 %) | 89.1 % (84 % to 92 %) | 89.0 % (74 % to 98 %) | 96.3 % (94 % to 98 %) |
-| no crowd | 74.6 % (74 % to 75 %) | 99.9 % (99 % to 100 %) | 0.0 % (0 % to 0 %) | 0.0 % (0 % to 0 %) | 0.0 % (0 % to 0 %) | 0.0 % (0 % to 0 %) |
-| learn once | 99.9 % (99 % to 100 %) | 99.9 % (99 % to 100 %) | 0.0 % (0 % to 0 %) | 0.0 % (0 % to 0 %) | 0.0 % (0 % to 0 %) | 0.0 % (0 % to 0 %) |
-| one wrong answer | 56.6 % (21 % to 75 %) | 100.0 % (100 % to 100 %) | 52.1 % (0 % to 93 %) | 92.0 % (90 % to 93 %) | 59.7 % (30 % to 99 %) | 98.4 % (98 % to 99 %) |
+| ours | 74.5 % (74 % to 74 %) | 100.0 % (100 % to 100 %) | 74.0 % (63 % to 94 %) | 94.4 % (93 % to 96 %) | 90.4 % (74 % to 99 %) | 98.9 % (99 % to 99 %) |
+| model alone | 82.6 % (74 % to 99 %) | 100.0 % (100 % to 100 %) | 73.9 % (63 % to 94 %) | 94.3 % (94 % to 95 %) | 90.5 % (74 % to 99 %) | 98.9 % (99 % to 99 %) |
+| no crowd | 74.5 % (74 % to 74 %) | 100.0 % (100 % to 100 %) | 0.0 % (0 % to 0 %) | 0.0 % (0 % to 0 %) | 0.0 % (0 % to 0 %) | 0.0 % (0 % to 0 %) |
+| learn once | 99.9 % (99 % to 100 %) | 100.0 % (100 % to 100 %) | 0.0 % (0 % to 0 %) | 0.0 % (0 % to 0 %) | 0.0 % (0 % to 0 %) | 0.0 % (0 % to 0 %) |
+| one wrong answer | 74.5 % (74 % to 74 %) | 100.0 % (100 % to 100 %) | 31.6 % (0 % to 95 %) | 94.9 % (94 % to 96 %) | 50.8 % (30 % to 68 %) | 98.9 % (99 % to 99 %) |
 
 - **ours**: the detector of the Live page. **model alone**: what its own model says, without looking up the answers.
 - **no crowd**: the same detector without the three numbers about the sender. One wrong password looks like one login.
-- **learn once**: the deep network trained on all 2,099,976 connections of 2017, then frozen.
+- **learn once**: a network trained on all 2,099,976 connections of 2017, then frozen. It is the same network as the one
+  inside ours, with 256 and 128 units and the same 86 inputs. Ours starts every round knowing nothing.
 - **one wrong answer**: the first question about an attack is answered "normal", and nobody corrects it. When the attack
   has come 300 times within a minute, the detector asks again by itself.
 
@@ -28,11 +32,11 @@ Mean over the rounds, lowest and highest round in brackets. The first time inclu
 
 | Version | Visits | Called an attack | Share |
 |---|--:|--:|--:|
-| ours | 4,524 | 0 | 0.00 % |
-| model alone | 4,524 | 61 | 1.35 % |
-| no crowd | 4,524 | 1 | 0.02 % |
-| learn once | 4,524 | 56 | 1.24 % |
-| one wrong answer | 4,524 | 0 | 0.00 % |
+| ours | 4,495 | 2 | 0.04 % |
+| model alone | 4,495 | 4 | 0.09 % |
+| no crowd | 4,495 | 1 | 0.02 % |
+| learn once | 4,495 | 104 | 2.31 % |
+| one wrong answer | 4,495 | 2 | 0.04 % |
 
 The harmless backup was never called an attack by ours. It raised one question a round.
 
@@ -42,14 +46,31 @@ Share of the first attack that is caught (ours).
 
 | Answer after | Port scan | Password guessing | Request flood |
 |---|--:|--:|--:|
-| 2 seconds | 90.6 % (90 % to 91 %) | 76.9 % (58 % to 93 %) | 94.8 % (90 % to 99 %) |
-| 6 seconds | 74.6 % (74 % to 75 %) | 69.7 % (53 % to 93 %) | 89.5 % (74 % to 99 %) |
-| 15 seconds | 38.6 % (38 % to 39 %) | 46.4 % (19 % to 93 %) | 76.3 % (38 % to 99 %) |
-| 30 seconds | 0.0 % (0 % to 0 %) | 31.7 % (0 % to 95 %) | 62.3 % (0 % to 94 %) |
+| 2 seconds | 90.5 % (90 % to 90 %) | 84.9 % (79 % to 95 %) | 95.8 % (90 % to 99 %) |
+| 6 seconds | 74.5 % (74 % to 74 %) | 74.0 % (63 % to 94 %) | 90.4 % (74 % to 99 %) |
+| 15 seconds | 38.6 % (38 % to 39 %) | 50.1 % (27 % to 94 %) | 78.5 % (38 % to 99 %) |
+| 30 seconds | 0.0 % (0 % to 0 %) | 31.7 % (0 % to 95 %) | 63.7 % (0 % to 99 %) |
+
+## What sits inside: a network or a tree
+
+The first version had the small tree of the main results inside. The same detector with each of them, on the same rounds,
+each from three different starting points. "Alone" is what the model says without looking up the person's answers.
+
+| Model | Port scan, second time | Password guessing, second time | Request flood, second time | Visits called attacks | Backup connections called attacks |
+|---|--:|--:|--:|--:|--:|
+| **Network**, with the answers | 100.0 % | 94.6 % | 98.9 % | 6 of 13,485 | 0 of 1,080 |
+| Tree, with the answers | 100.0 % | 93.6 % | 98.6 % | 0 of 13,485 | 0 of 1,080 |
+| Network, alone | 100.0 % | 94.6 % | 98.9 % | 19 of 13,485 | 31 of 1,080 |
+| Tree, alone | 98.7 % | 87.8 % | 97.4 % | 249 of 13,485 | 3 of 1,080 |
+
+- With the answers there is little between them, because most connections are recognised from the answers.
+- Alone the network is clearly better: it has learned what the answers mean.
+- Time per connection on one core of this laptop, learning included: network 81 µs, tree 278 µs.
 
 ## The same detector on another network
 
-The recorded lab network of CIC-IDS2017, whole days. Here the detector is never told whether it was right. The first
+The recorded lab network of CIC-IDS2017, whole days. Here the detector is never told whether it was right. The first two
+tables are from the first version, with the tree inside. The first
 10,000 connections of a day count as normal, and a simulated person answers its questions, one at a time, 30
 seconds each, always correctly. 10,000 and the group size of 15 were chosen on Tuesday and Wednesday.
 Script: `research_testbed/scripts/live_on_lab.py`.
@@ -90,6 +111,25 @@ for Thursday any more**; the other days show what the rule costs.
 | Wednesday | after | 171,645 | 93.5 % | 5.4 % | 1,992 | 2,937 (0.93 %) | 88 | 0 | 10 |
 | Thursday | after | 71,907 | 91.1 % | 7.6 % | 964 | 863 (0.31 %) | 105 | 2 | 13 |
 | Friday | after | 254,946 | 98.9 % | 0.8 % | 846 | 132 (0.05 %) | 97 | 0 | 12 |
+
+### Today's version, with the network inside
+
+The detector as it is on the Live page now, and the same with the tree inside. One rule is new for both: something unfamiliar is
+called an attack only if the connection itself resembles one that a person called an attack. The network's settings come from
+Tuesday, Wednesday and the practice network. The rule about asking again still comes from Thursday.
+
+| Day | Inside | Attacks | Caught | Waiting for an answer | Missed | False alarms | Questions | of them about normal traffic | Questions an hour |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|
+| Tuesday | network | 6,933 | 98.3 % | 1.0 % | 43 | 11 (0.00 %) | 85 | 82 | 10 |
+| Tuesday | tree | 6,933 | 98.3 % | 1.0 % | 43 | 10 (0.00 %) | 85 | 82 | 10 |
+| Wednesday | network | 171,645 | 93.5 % | 5.4 % | 2,022 | 2,883 (0.92 %) | 88 | 75 | 10 |
+| Wednesday | tree | 171,645 | 93.4 % | 5.4 % | 2,049 | 2,845 (0.90 %) | 88 | 75 | 10 |
+| Thursday | network | 71,907 | 91.1 % | 7.6 % | 951 | 743 (0.27 %) | 105 | 96 | 13 |
+| Thursday | tree | 71,907 | 91.1 % | 7.6 % | 978 | 769 (0.27 %) | 105 | 96 | 13 |
+| Friday | network | 254,946 | 98.9 % | 0.8 % | 846 | 39 (0.01 %) | 97 | 91 | 12 |
+| Friday | tree | 254,946 | 98.9 % | 0.8 % | 851 | 51 (0.02 %) | 97 | 91 | 12 |
+
+There is little between them here: with nobody giving right answers, most connections are recognised from the person's.
 
 ## Limits
 

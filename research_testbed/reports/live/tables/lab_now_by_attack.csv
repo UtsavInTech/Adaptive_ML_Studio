@@ -1,0 +1,31 @@
+model,learn,group,day,attack,connections,caught,asking,questions
+network,10000,15,tuesday,FTP-Patator,3972,3903,53,1
+network,10000,15,tuesday,SSH-Patator,2961,2915,19,2
+network,10000,15,wednesday,DoS GoldenEye,7567,6509,1004,3
+network,10000,15,wednesday,DoS Hulk,158468,150290,7410,2
+network,10000,15,wednesday,DoS Slowhttptest,1740,437,420,4
+network,10000,15,wednesday,DoS Slowloris,3859,3171,382,4
+network,10000,15,wednesday,Heartbleed,11,0,0,0
+network,10000,15,thursday,Infiltration,36,3,1,1
+network,10000,15,thursday,Infiltration - Portscan,71767,65505,5446,8
+network,10000,15,thursday,Web Attack - Brute Force,73,0,1,0
+network,10000,15,thursday,Web Attack - SQL Injection,13,0,0,0
+network,10000,15,thursday,Web Attack - XSS,18,0,0,0
+network,10000,15,friday,Botnet,736,0,7,0
+network,10000,15,friday,DDoS,95144,93326,1786,2
+network,10000,15,friday,Portscan,159066,158820,161,4
+tree,10000,15,tuesday,FTP-Patator,3972,3903,53,1
+tree,10000,15,tuesday,SSH-Patator,2961,2915,19,2
+tree,10000,15,wednesday,DoS GoldenEye,7567,6508,1004,3
+tree,10000,15,wednesday,DoS Hulk,158468,150272,7410,2
+tree,10000,15,wednesday,DoS Slowhttptest,1740,431,420,4
+tree,10000,15,wednesday,DoS Slowloris,3859,3169,382,4
+tree,10000,15,wednesday,Heartbleed,11,0,0,0
+tree,10000,15,thursday,Infiltration,36,2,1,1
+tree,10000,15,thursday,Infiltration - Portscan,71767,65479,5446,8
+tree,10000,15,thursday,Web Attack - Brute Force,73,0,1,0
+tree,10000,15,thursday,Web Attack - SQL Injection,13,0,0,0
+tree,10000,15,thursday,Web Attack - XSS,18,0,0,0
+tree,10000,15,friday,Botnet,736,0,7,0
+tree,10000,15,friday,DDoS,95144,93326,1786,2
+tree,10000,15,friday,Portscan,159066,158815,161,4

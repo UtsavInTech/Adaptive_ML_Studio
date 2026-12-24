@@ -1,82 +1,82 @@
 detector,traffic,time,rounds,connections,share_attack,share_asking,lowest_round,highest_round
-ours,Port scan,1,3,3000,0.7457,0.2403,0.745,0.746
+ours,Port scan,1,3,3000,0.7447,0.241,0.744,0.745
 ours,Port scan,2,3,3000,1.0,0.0,1.0,1.0
-ours,Password guessing,1,3,900,0.6967,0.11,0.53,0.9267
-ours,Password guessing,2,3,900,0.9211,0.0,0.9067,0.93
-ours,Request flood,1,3,4500,0.8947,0.08,0.7367,0.986
-ours,Request flood,2,3,4500,0.9731,0.0,0.946,0.9867
-ours,Night backup,1,3,180,0.0,0.2667,0.0,0.0
+ours,Password guessing,1,3,900,0.74,0.1611,0.6333,0.94
+ours,Password guessing,2,3,900,0.9444,0.0,0.9333,0.9567
+ours,Request flood,1,3,4500,0.9044,0.08,0.736,0.9893
+ours,Request flood,2,3,4500,0.9891,0.0,0.9873,0.99
+ours,Night backup,1,3,180,0.0,0.2556,0.0,0.0
 ours,Night backup,2,3,180,0.0,0.0,0.0,0.0
-ours,Ordinary visits,1,3,4524,0.0,0.0,0.0,0.0
-model alone,Port scan,1,3,3000,0.8213,0.0,0.745,0.973
-model alone,Port scan,2,3,3000,0.9977,0.0,0.995,0.999
-model alone,Password guessing,1,3,900,0.69,0.0,0.5233,0.9167
-model alone,Password guessing,2,3,900,0.8911,0.0,0.8433,0.92
-model alone,Request flood,1,3,4500,0.8902,0.0,0.7353,0.9847
-model alone,Request flood,2,3,4500,0.9629,0.0,0.9413,0.984
-model alone,Night backup,1,3,180,0.0333,0.0,0.0,0.1
-model alone,Night backup,2,3,180,0.0667,0.0,0.0,0.1833
-model alone,Ordinary visits,1,3,4524,0.0135,0.0,0.0007,0.0345
-no crowd,Port scan,1,3,3000,0.7457,0.2403,0.745,0.746
-no crowd,Port scan,2,3,3000,0.9997,0.0,0.999,1.0
+ours,Ordinary visits,1,3,4495,0.0004,0.0,0.0,0.0014
+model alone,Port scan,1,3,3000,0.826,0.0,0.744,0.988
+model alone,Port scan,2,3,3000,1.0,0.0,1.0,1.0
+model alone,Password guessing,1,3,900,0.7389,0.0,0.6333,0.9367
+model alone,Password guessing,2,3,900,0.9433,0.0,0.9367,0.9533
+model alone,Request flood,1,3,4500,0.9053,0.0,0.736,0.9913
+model alone,Request flood,2,3,4500,0.9893,0.0,0.988,0.99
+model alone,Night backup,1,3,180,0.0444,0.0,0.0,0.0667
+model alone,Night backup,2,3,180,0.0,0.0,0.0,0.0
+model alone,Ordinary visits,1,3,4495,0.0009,0.0,0.0,0.0027
+no crowd,Port scan,1,3,3000,0.7447,0.241,0.744,0.745
+no crowd,Port scan,2,3,3000,1.0,0.0,1.0,1.0
 no crowd,Password guessing,1,3,900,0.0,0.0,0.0,0.0
 no crowd,Password guessing,2,3,900,0.0,0.0,0.0,0.0
 no crowd,Request flood,1,3,4500,0.0,0.0,0.0,0.0
 no crowd,Request flood,2,3,4500,0.0,0.0,0.0,0.0
-no crowd,Night backup,1,3,180,0.0611,0.2667,0.0,0.1833
+no crowd,Night backup,1,3,180,0.0,0.2556,0.0,0.0
 no crowd,Night backup,2,3,180,0.0,0.0,0.0,0.0
-no crowd,Ordinary visits,1,3,4524,0.0002,0.0,0.0,0.0007
-learn once,Port scan,1,3,3000,0.9993,0.0,0.999,1.0
-learn once,Port scan,2,3,3000,0.9997,0.0,0.999,1.0
+no crowd,Ordinary visits,1,3,4495,0.0002,0.0,0.0,0.0007
+learn once,Port scan,1,3,3000,0.9997,0.0,0.999,1.0
+learn once,Port scan,2,3,3000,1.0,0.0,1.0,1.0
 learn once,Password guessing,1,3,900,0.0,0.0,0.0,0.0
 learn once,Password guessing,2,3,900,0.0,0.0,0.0,0.0
 learn once,Request flood,1,3,4500,0.0,0.0,0.0,0.0
 learn once,Request flood,2,3,4500,0.0,0.0,0.0,0.0
-learn once,Night backup,1,3,180,0.0611,0.0,0.0,0.1
-learn once,Night backup,2,3,180,0.0444,0.0,0.0167,0.0833
-learn once,Ordinary visits,1,3,4524,0.0124,0.0,0.0094,0.0145
-one wrong answer,Port scan,1,3,3000,0.566,0.3203,0.207,0.746
+learn once,Night backup,1,3,180,0.0389,0.0,0.0167,0.0667
+learn once,Night backup,2,3,180,0.0722,0.0,0.0167,0.1333
+learn once,Ordinary visits,1,3,4495,0.0231,0.0,0.0184,0.0277
+one wrong answer,Port scan,1,3,3000,0.7447,0.241,0.744,0.745
 one wrong answer,Port scan,2,3,3000,1.0,0.0,1.0,1.0
-one wrong answer,Password guessing,1,3,900,0.5211,0.11,0.0,0.93
-one wrong answer,Password guessing,2,3,900,0.92,0.0,0.9033,0.93
-one wrong answer,Request flood,1,3,4500,0.5971,0.2251,0.2973,0.986
-one wrong answer,Request flood,2,3,4500,0.9842,0.0,0.9813,0.9867
-one wrong answer,Night backup,1,3,180,0.0,0.2667,0.0,0.0
+one wrong answer,Password guessing,1,3,900,0.3156,0.1611,0.0,0.9467
+one wrong answer,Password guessing,2,3,900,0.9489,0.0,0.94,0.9567
+one wrong answer,Request flood,1,3,4500,0.5078,0.32,0.2973,0.6753
+one wrong answer,Request flood,2,3,4500,0.9891,0.0,0.9873,0.99
+one wrong answer,Night backup,1,3,180,0.0,0.2556,0.0,0.0
 one wrong answer,Night backup,2,3,180,0.0,0.0,0.0,0.0
-one wrong answer,Ordinary visits,1,3,4524,0.0,0.0,0.0,0.0
-answer after 2 s,Port scan,1,3,3000,0.906,0.08,0.905,0.908
+one wrong answer,Ordinary visits,1,3,4495,0.0004,0.0,0.0,0.0014
+answer after 2 s,Port scan,1,3,3000,0.9047,0.081,0.904,0.905
 answer after 2 s,Port scan,2,3,3000,1.0,0.0,1.0,1.0
-answer after 2 s,Password guessing,1,3,900,0.7689,0.0356,0.5833,0.9267
-answer after 2 s,Password guessing,2,3,900,0.8844,0.0,0.7967,0.93
-answer after 2 s,Request flood,1,3,4500,0.9484,0.0267,0.8967,0.986
-answer after 2 s,Request flood,2,3,4500,0.9736,0.0,0.9493,0.9867
-answer after 2 s,Night backup,1,3,180,0.0,0.0944,0.0,0.0
+answer after 2 s,Password guessing,1,3,900,0.8489,0.0556,0.79,0.95
+answer after 2 s,Password guessing,2,3,900,0.9444,0.0,0.94,0.9533
+answer after 2 s,Request flood,1,3,4500,0.958,0.0267,0.896,0.99
+answer after 2 s,Request flood,2,3,4500,0.9891,0.0,0.9873,0.99
+answer after 2 s,Night backup,1,3,180,0.0,0.0889,0.0,0.0
 answer after 2 s,Night backup,2,3,180,0.0,0.0,0.0,0.0
-answer after 2 s,Ordinary visits,1,3,4524,0.0,0.0,0.0,0.0
-answer after 6 s,Port scan,1,3,3000,0.7457,0.2403,0.745,0.746
+answer after 2 s,Ordinary visits,1,3,4495,0.0004,0.0,0.0,0.0014
+answer after 6 s,Port scan,1,3,3000,0.7447,0.241,0.744,0.745
 answer after 6 s,Port scan,2,3,3000,1.0,0.0,1.0,1.0
-answer after 6 s,Password guessing,1,3,900,0.6967,0.11,0.53,0.9267
-answer after 6 s,Password guessing,2,3,900,0.9211,0.0,0.9067,0.93
-answer after 6 s,Request flood,1,3,4500,0.8947,0.08,0.7367,0.986
-answer after 6 s,Request flood,2,3,4500,0.9731,0.0,0.946,0.9867
-answer after 6 s,Night backup,1,3,180,0.0,0.2667,0.0,0.0
+answer after 6 s,Password guessing,1,3,900,0.74,0.1611,0.6333,0.94
+answer after 6 s,Password guessing,2,3,900,0.9444,0.0,0.9333,0.9567
+answer after 6 s,Request flood,1,3,4500,0.9044,0.08,0.736,0.9893
+answer after 6 s,Request flood,2,3,4500,0.9891,0.0,0.9873,0.99
+answer after 6 s,Night backup,1,3,180,0.0,0.2556,0.0,0.0
 answer after 6 s,Night backup,2,3,180,0.0,0.0,0.0,0.0
-answer after 6 s,Ordinary visits,1,3,4524,0.0,0.0,0.0,0.0
-answer after 15 s,Port scan,1,3,3000,0.3857,0.6003,0.385,0.386
+answer after 6 s,Ordinary visits,1,3,4495,0.0004,0.0,0.0,0.0014
+answer after 15 s,Port scan,1,3,3000,0.3863,0.5993,0.385,0.388
 answer after 15 s,Port scan,2,3,3000,1.0,0.0,1.0,1.0
-answer after 15 s,Password guessing,1,3,900,0.4644,0.2833,0.19,0.9267
-answer after 15 s,Password guessing,2,3,900,0.9344,0.0,0.9267,0.95
-answer after 15 s,Request flood,1,3,4500,0.7633,0.2002,0.376,0.986
-answer after 15 s,Request flood,2,3,4500,0.9809,0.0,0.9693,0.9867
+answer after 15 s,Password guessing,1,3,900,0.5011,0.4011,0.27,0.9433
+answer after 15 s,Password guessing,2,3,900,0.9478,0.0,0.94,0.9567
+answer after 15 s,Request flood,1,3,4500,0.7847,0.1998,0.3767,0.9893
+answer after 15 s,Request flood,2,3,4500,0.9891,0.0,0.9873,0.99
 answer after 15 s,Night backup,1,3,180,0.0,0.6333,0.0,0.0
 answer after 15 s,Night backup,2,3,180,0.0,0.0,0.0,0.0
-answer after 15 s,Ordinary visits,1,3,4524,0.0,0.0,0.0,0.0
-answer after 30 s,Port scan,1,3,3000,0.0,0.986,0.0,0.0
+answer after 15 s,Ordinary visits,1,3,4495,0.0004,0.0,0.0,0.0014
+answer after 30 s,Port scan,1,3,3000,0.0,0.9857,0.0,0.0
 answer after 30 s,Port scan,2,3,3000,1.0,0.0,1.0,1.0
-answer after 30 s,Password guessing,1,3,900,0.3167,0.4056,0.0,0.95
-answer after 30 s,Password guessing,2,3,900,0.92,0.0,0.9033,0.93
-answer after 30 s,Request flood,1,3,4500,0.6233,0.3418,0.0,0.9373
-answer after 30 s,Request flood,2,3,4500,0.9793,0.0,0.962,0.99
+answer after 30 s,Password guessing,1,3,900,0.3167,0.5878,0.0,0.95
+answer after 30 s,Password guessing,2,3,900,0.9478,0.0,0.94,0.9567
+answer after 30 s,Request flood,1,3,4500,0.6373,0.3456,0.0,0.99
+answer after 30 s,Request flood,2,3,4500,0.9891,0.0,0.9873,0.99
 answer after 30 s,Night backup,1,3,180,0.0,0.7667,0.0,0.0
 answer after 30 s,Night backup,2,3,180,0.0,0.0,0.0,0.0
-answer after 30 s,Ordinary visits,1,3,4524,0.0,0.0,0.0,0.0
+answer after 30 s,Ordinary visits,1,3,4495,0.0004,0.0,0.0,0.0014

@@ -3,7 +3,8 @@
     backend/.venv/Scripts/python.exe research_testbed/scripts/live_and_deep_reports.py
 
 Reads reports/live/tables and reports/deep/tables, writes reports/live/report.md and reports/deep/report.md.
-No number is typed in here. The tables come from live_report.py, live_on_lab.py and deep/compare.py.
+No number is typed in here. The tables come from live_report.py, live_on_lab.py, network_on_days.py and
+deep/compare.py.
 """
 from __future__ import annotations
 
@@ -14,6 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 REPORTS = ROOT / "research_testbed" / "reports"
 DAYS = ("thursday", "friday")
+DAYS_ALL = ("tuesday", "wednesday", *DAYS)
 
 
 def read(*path: str) -> list[dict]:
@@ -36,6 +38,10 @@ def mean(values) -> float:
     return sum(values) / len(values)
 
 
+def words(numbers: list[int]) -> str:
+    return " and ".join([", ".join(map(str, numbers[:-1])), str(numbers[-1])] if len(numbers) > 1 else map(str, numbers))
+
+
 # ---------------------------------------------------------------- live
 def live() -> str:
     rows = read("live", "tables", "live.csv")
@@ -45,13 +51,17 @@ def live() -> str:
     attacks = ("Port scan", "Password guessing", "Request flood")
     versions = ("ours", "model alone", "no crowd", "learn once", "one wrong answer")
     visits = {d: get[(d, "Ordinary visits", "1")] for d in versions}
+    used = json.loads((REPORTS / "live" / "tables" / "used.json").read_text(encoding="utf-8"))
     out = [f"""# The live detector
 
 Real network traffic of the practice network inside one Windows laptop, read from the network card: a small website,
-twelve visitors played by programs, and safe attacks. {rounds} rounds were recorded with the attacks in different
+twelve visitors played by programs, and safe attacks. {int(rounds) + len(used['rounds_for_development'])} rounds were recorded with the attacks in different
 orders; every round is judged by a new detector that starts from the 250 connections before it. In a round, each attack
 comes twice, from two addresses. The person was simulated: correct answers, 6 seconds after the question. Every version
 judged the same recording. Script: `research_testbed/scripts/live_report.py`.
+
+Rounds {words(used['rounds_for_development'])} were used to choose between designs. **All tables here show rounds {words(used['rounds'])}**, which were replayed once, after
+the design was fixed.
 
 ## Attack connections called an attack
 
@@ -62,7 +72,8 @@ Mean over the rounds, lowest and highest round in brackets. The first time inclu
 
 - **ours**: the detector of the Live page. **model alone**: what its own model says, without looking up the answers.
 - **no crowd**: the same detector without the three numbers about the sender. One wrong password looks like one login.
-- **learn once**: the deep network trained on all 2,099,976 connections of 2017, then frozen.
+- **learn once**: a network trained on all 2,099,976 connections of 2017, then frozen. It is the same network as the one
+  inside ours, with 256 and 128 units and the same 86 inputs. Ours starts every round knowing nothing.
 - **one wrong answer**: the first question about an attack is answered "normal", and nobody corrects it. When the attack
   has come 300 times within a minute, the detector asks again by itself.
 
@@ -78,7 +89,30 @@ The harmless backup was never called an attack by ours. It raised one question a
 Share of the first attack that is caught (ours).
 
 """, table(["Answer after", *attacks], [[f"{s} seconds", *(share(f"answer after {s} s", a, "1") for a in attacks)] for s in (2, 6, 15, 30)])]
+    models = read("live", "tables", "models.csv")
+    if models:
+        def inside(m: str, key: str, name: str) -> list:
+            mine = [r for r in models if r["model"] == m]
+            total = lambda kind, what, time=None: sum(int(r[what]) for r in mine if r["traffic"] == kind and time in (None, r["time"]))  # noqa: E731
+            return [name, *(pct(total(a, key, "2") / total(a, "connections", "2")) for a in attacks),
+                    *(f"{total(k, key):,} of {total(k, 'connections'):,}" for k in ("Ordinary visits", "Night backup"))]
+        us = used["us_per_connection"]
+        out += ["""
+
+## What sits inside: a network or a tree
+
+The first version had the small tree of the main results inside. The same detector with each of them, on the same rounds,
+each from three different starting points. "Alone" is what the model says without looking up the person's answers.
+
+""", table(["Model", *(f"{a}, second time" for a in attacks), "Visits called attacks", "Backup connections called attacks"],
+           [inside("network", "said_attack", "**Network**, with the answers"), inside("tree", "said_attack", "Tree, with the answers"),
+            inside("network", "said_attack_alone", "Network, alone"), inside("tree", "said_attack_alone", "Tree, alone")]), f"""
+
+- With the answers there is little between them, because most connections are recognised from the answers.
+- Alone the network is clearly better: it has learned what the answers mean.
+- Time per connection on one core of this laptop, learning included: network {us['network']:.0f} µs, tree {us['tree']:.0f} µs."""]
     lab, after = read("live", "tables", "lab_heldout.csv"), read("live", "tables", "lab_after.csv")
+    now = read("live", "tables", "lab_now.csv")
     if lab:
         chosen = json.loads((REPORTS / "live" / "lab_chosen.json").read_text(encoding="utf-8"))
         tune = [r for r in read("live", "tables", "lab_tune.csv") if (int(r["learn"]), int(r["group"])) == (chosen["learn"], chosen["group"])]
@@ -90,7 +124,8 @@ Share of the first attack that is caught (ours).
 
 ## The same detector on another network
 
-The recorded lab network of CIC-IDS2017, whole days. Here the detector is never told whether it was right. The first
+The recorded lab network of CIC-IDS2017, whole days. Here the detector is never told whether it was right. The first two
+tables are from the first version, with the tree inside. The first
 {chosen['learn']:,} connections of a day count as normal, and a simulated person answers its questions, one at a time, 30
 seconds each, always correctly. {chosen['learn']:,} and the group size of {chosen['group']} were chosen on Tuesday and Wednesday.
 Script: `research_testbed/scripts/live_on_lab.py`.
@@ -117,6 +152,18 @@ asks once more. All four days with that rule, everything else unchanged. **Thurs
 for Thursday any more**; the other days show what the rule costs.
 
 """, table([*head[:8], "of them asked again", head[9]], [[*line(r, "after")[:8], r["asked_again"], line(r, "after")[9]] for r in after])]
+        if now:
+            out += ["""
+
+### Today's version, with the network inside
+
+The detector as it is on the Live page now, and the same with the tree inside. One rule is new for both: something unfamiliar is
+called an attack only if the connection itself resembles one that a person called an attack. The network's settings come from
+Tuesday, Wednesday and the practice network. The rule about asking again still comes from Thursday.
+
+""", table([head[0], "Inside", *head[2:]], [[line(r, "")[0], r["model"], *line(r, "")[2:]] for r in sorted(now, key=lambda r: [*DAYS_ALL].index(r["day"]))]), """
+
+There is little between them here: with nobody giving right answers, most connections are recognised from the person's."""]
     out.append("""
 
 ## Limits
@@ -192,6 +239,24 @@ connection is judged when it arrives; the learning is shared by its block of 32.
   processor's vector units; ours is a tree in plain Python. On a small device without such units the network would probably
   slow down more than the tree. That was not measured.
 - Ours gets the right answer after every connection, the networks after every 32."""]
+    built, timed = read("deep", "tables", "live_network.csv"), read("deep", "tables", "live_network_time.csv")
+    if built:
+        of = lambda rule, d: [r for r in built if (r["rule"], r["day"]) == (rule, d)]  # noqa: E731
+        us = {rule: mean(r["us_per_connection"] for r in timed if r["rule"] == rule) for rule in ("always", "our rule")} if timed else {}
+        row = lambda rule, name: [name, *(pct(mean(r["caught_share"] for r in of(rule, d))) for d in DAYS), *(pct(mean(r["false_share"] for r in of(rule, d)), 2) for d in DAYS),  # noqa: E731
+                                  *(f"{mean(r['mistakes'] for r in of(rule, d)):,.0f}" for d in DAYS), pct(mean(r["blocks_learned"] for d in DAYS for r in of(rule, d)), 0) + " of blocks",
+                                  f"{us[rule]:.0f} µs" if us else "—"]
+        out += ["""
+
+## What we built from it
+
+The Live page's detector has such a network inside, written with NumPy so that it needs neither PyTorch nor a graphics card
+(`backend/adaptiveml/watch/network.py`). Two things are new against the versions above: every number is compared with what is usual
+on this network, and attacks and normal connections are practised in equal numbers. Both were chosen on Tuesday, Wednesday and the
+practice network. Then it was run once on Thursday and Friday, new each day, with the right answers. Means of three runs. Script:
+`research_testbed/scripts/network_on_days.py`.
+
+""", table([*head, "Learns from", "Time per connection"], [row("always", "The live detector's network, learns from everything"), row("our rule", "**The same with our idea**, as on the Live page")])]
     out.append("""
 
 ## Limits

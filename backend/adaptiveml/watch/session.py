@@ -65,6 +65,7 @@ def detector_process(commands, out, record_to: str | None, launch=None) -> None:
 
 
 def _watch(link: ReaderLink, commands, out, record_to: str | None) -> None:
+    os.environ["OPENBLAS_NUM_THREADS"] = "1"  # one processor core is enough, and twice as fast for such small sums as sharing them out
     from adaptiveml.engine.steady import keep_full_speed
     from adaptiveml.watch.connections import ConnectionTable
     from adaptiveml.watch.detector import LiveDetector
@@ -115,7 +116,7 @@ def _watch(link: ReaderLink, commands, out, record_to: str | None) -> None:
                 sent = time.monotonic()
                 phase = "stopped" if stopped is not None else "watching" if ours.ready else "learning"
                 usual = usual or ours.usual
-                out.put({"phase": phase, "message": stopped, "learning": {"done": min(ours.learned, ours.learn_first), "of": ours.learn_first},
+                out.put({"phase": phase, "message": stopped, "learning": {"done": min(ours.model.learned, ours.learn_first), "of": ours.learn_first},
                          "packets": table.packets, "questions": [_question(k, start) for k in ours.kinds],
                          "usual": usual, "ordinary_own": [sum(ours.own), len(ours.own)], "once_facts": once.facts, **score.snapshot(now)})
     finally:

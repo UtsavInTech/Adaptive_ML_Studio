@@ -19,20 +19,32 @@ that rule (tables/lab_after.csv). It is not a fair test any more for Thursday, w
 
     backend/.venv/Scripts/python.exe research_testbed/scripts/live_on_lab.py after      (all four days)
 
-Needs research_testbed/deep/prepare.py's fast copy of the dataset. A day takes two to five minutes.
+Those three steps were run with the first version of the detector, which had the small tree of the main
+results inside. (The code of commit 94bc5b3 repeats `after`; today's makes fewer false alarms.) The Live page
+now has a small network. `now` runs all four days with today's detector, with the network inside and with the
+tree (tables/lab_now.csv). The network's settings come from Tuesday, Wednesday and the practice network;
+`learn`, `group` and the rule stay as they were.
+
+    backend/.venv/Scripts/python.exe research_testbed/scripts/live_on_lab.py now        (all four days, twice)
+
+Needs research_testbed/deep/prepare.py's fast copy of the dataset. `now` takes about five minutes on eight cores.
 """
 from __future__ import annotations
 
-import csv
-import itertools
-import json
-import sys
-import time
-from collections import Counter, deque
-from concurrent.futures import ProcessPoolExecutor
-from pathlib import Path
+import os
 
-import numpy as np
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")  # one processor core per detector, as in the app
+
+import csv  # noqa: E402
+import itertools  # noqa: E402
+import json  # noqa: E402
+import sys  # noqa: E402
+import time  # noqa: E402
+from collections import Counter, deque  # noqa: E402
+from concurrent.futures import ProcessPoolExecutor  # noqa: E402
+from pathlib import Path  # noqa: E402
+
+import numpy as np  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "backend"))
@@ -49,14 +61,14 @@ ANSWER_S = 30
 GRID = [{"learn": n, "group": g} for n, g in itertools.product((5_000, 10_000), (15, 30))]
 
 
-def run(day: str, learn: int, group: int, asks: bool = True) -> tuple[dict, list[dict]]:
+def run(day: str, learn: int, group: int, model: str) -> tuple[dict, list[dict]]:
     a, b = STARTS[day], ENDS[day]
     load = lambda name: np.load(FAST / f"{name}.npy", mmap_mode="r")[a:b]  # noqa: E731
     x, y, kind = np.asarray(load("x"), dtype=np.float64), np.asarray(load("y")), np.asarray(load("kind"))
     end, src = load("end").tolist(), load("src").tolist()
     names = json.loads((FAST / "kinds.json").read_text(encoding="utf-8"))
     assert not y[:learn].any(), "an attack inside the learning connections"
-    detector, crowd = LiveDetector(learn_first=learn, group_size=group), Senders()
+    detector, crowd = LiveDetector(learn_first=learn, group_size=group, model=model), Senders()
     due: deque = deque()
     free_at, questions, says = 0.0, [], np.empty(len(y), dtype="U6")
     begin = time.perf_counter()
@@ -70,8 +82,7 @@ def run(day: str, learn: int, group: int, asks: bool = True) -> tuple[dict, list
         says[i] = verdict.says
         if verdict.asks:
             free_at = max(free_at, now) + ANSWER_S
-            if asks:
-                due.append((free_at, verdict.kind, bool(y[i])))
+            due.append((free_at, verdict.kind, bool(y[i])))
             questions.append((now, names[kind[i]]))
     seconds = time.perf_counter() - begin
     judged = np.arange(len(y)) >= learn
@@ -79,7 +90,7 @@ def run(day: str, learn: int, group: int, asks: bool = True) -> tuple[dict, list
     attacks, normal = int((judged & y).sum()), int((judged & ~y).sum())
     hours = (end[-1] - end[0]) / 3600
     again = sum(k.again for k in detector.kinds)
-    result = {"day": day, "learn": learn, "group": group, "person": asks, "connections": len(y), "attacks": attacks,
+    result = {"day": day, "model": model, "learn": learn, "group": group, "connections": len(y), "attacks": attacks,
               "caught": count(True, ATTACK), "asking": count(True, ASKING), "missed": attacks - count(True, ATTACK) - count(True, ASKING),
               "caught_share": count(True, ATTACK) / attacks, "asking_share": count(True, ASKING) / attacks,
               "false_alarms": count(False, ATTACK), "false_share": count(False, ATTACK) / normal, "normal_asking": count(False, ASKING),
@@ -92,27 +103,28 @@ def run(day: str, learn: int, group: int, asks: bool = True) -> tuple[dict, list
 
 
 def show(r: dict) -> None:
-    print(f"{r['day']:9s} learn {r['learn']:6,d} group {r['group']}{'' if r['person'] else ' nobody answers'}: caught {r['caught_share']:.1%}, waiting for an answer {r['asking_share']:.1%}, "
+    print(f"{r['day']:9s} {r['model']:7s} learn {r['learn']:6,d} group {r['group']}: caught {r['caught_share']:.1%}, waiting for an answer {r['asking_share']:.1%}, "
           f"missed {r['missed']:,} of {r['attacks']:,}; false alarms {r['false_alarms']:,} ({r['false_share']:.2%}); {r['questions']} questions "
           f"({r['questions_an_hour']:.0f} an hour, {r['questions_about_normal']} about normal traffic); {r['us_per_connection']:.0f} µs", flush=True)
 
 
 def main() -> None:
     step = sys.argv[1] if len(sys.argv) > 1 else ""
-    if step not in ("tune", "heldout", "after"):
+    if step not in ("tune", "heldout", "after", "now"):
         sys.exit(__doc__)
     (OUT / "tables").mkdir(parents=True, exist_ok=True)
     if step == "tune":
-        jobs = [(d, g["learn"], g["group"]) for g in GRID for d in ("tuesday", "wednesday")]
+        jobs = [(d, g["learn"], g["group"], "tree") for g in GRID for d in ("tuesday", "wednesday")]
     else:
         chosen = json.loads((OUT / "lab_chosen.json").read_text(encoding="utf-8"))
-        jobs = [(d, chosen["learn"], chosen["group"]) for d in (("thursday", "friday") if step == "heldout" else STARTS)]
+        jobs = [(d, chosen["learn"], chosen["group"], m) for m in (("network", "tree") if step == "now" else ("tree",))
+                for d in (("thursday", "friday") if step == "heldout" else STARTS)]
     results, kinds = [], []
     with ProcessPoolExecutor(8) as pool:
         for r, k in pool.map(run, *zip(*jobs)):
             show(r)
             results.append(r)
-            kinds += [{"learn": r["learn"], "group": r["group"], **row} for row in k]
+            kinds += [{"model": r["model"], "learn": r["learn"], "group": r["group"], **row} for row in k]
     write(OUT / "tables" / f"lab_{step}.csv", results)
     write(OUT / "tables" / f"lab_{step}_by_attack.csv", kinds)
     if step == "tune":

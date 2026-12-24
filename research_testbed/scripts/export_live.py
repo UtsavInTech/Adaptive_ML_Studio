@@ -9,10 +9,14 @@ is not in git.
 """
 from __future__ import annotations
 
-import json
-import sys
-import time
-from pathlib import Path
+import os
+
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")  # one processor core per detector, as in the app
+
+import json  # noqa: E402
+import sys  # noqa: E402
+import time  # noqa: E402
+from pathlib import Path  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "backend"), str(ROOT / "research_testbed" / "scripts")]
@@ -45,7 +49,7 @@ def main() -> None:
     def step(second: int, now_us: int) -> None:
         snap = score.snapshot(now_us)
         e = snap["events"][-1] if snap["events"] else None
-        steps.append([second, min(ours.learned, ours.learn_first), [snap["totals"][k] for k in TOTALS],
+        steps.append([second, min(ours.model.learned, ours.learn_first), [snap["totals"][k] for k in TOTALS],
                       *([e["id"], e["seen"], *(e["ours"].get(s, 0) for s in (NORMAL, ATTACK, ASKING)), *(e["once"].get(s, 0) for s in (NORMAL, ATTACK))] if e else [-1]),
                       [[k.seen, sum(k.own), len(k.own)] for k in ours.kinds]])
 

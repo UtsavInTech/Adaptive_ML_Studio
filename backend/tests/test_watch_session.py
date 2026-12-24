@@ -2,6 +2,8 @@
 import random
 import socket
 import struct
+import subprocess
+import sys
 import threading
 import time
 
@@ -9,7 +11,7 @@ import pytest
 
 from adaptiveml.watch import practice
 from adaptiveml.watch.connections import ConnectionTable
-from adaptiveml.watch.detector import ASKING, ATTACK, NORMAL, LiveDetector, Verdict
+from adaptiveml.watch.detector import ASKING, ATTACK, FEATURES, NORMAL, LiveDetector, Verdict
 from adaptiveml.watch.link import supported
 from adaptiveml.watch.once import LearnedOnce
 from adaptiveml.watch.reader import ACK, FIN, PSH, RST, SYN, parse
@@ -26,6 +28,14 @@ def visit(source, port, at, rng, content=200):
     """A page read by a visitor: seven packets."""
     steps = [(0, 1, SYN, 0), (60, 0, SYN | ACK, 0), (110, 1, ACK, 0), (200, 1, PSH | ACK, content + rng.randint(-40, 40)),
              (30_000 + rng.randint(0, 9_000), 0, PSH | ACK, 1_448), (39_100, 0, PSH | ACK | FIN, 180), (39_300, 1, ACK | FIN, 0), (39_350, 0, ACK, 0)]
+    return [parse(tcp(source, SITE, port, 80, f, n) if out else tcp(SITE, source, 80, port, f, n), at + dt) for dt, out, f, n in steps]
+
+
+def store(source, port, at, pieces=200):
+    """A file stored on the server: many full packets out, a short answer back."""
+    end = 200 + 40 * pieces
+    steps = [(0, 1, SYN, 0), (60, 0, SYN | ACK, 0), (110, 1, ACK, 0), *((200 + 40 * k, 1, PSH | ACK, 1_448) for k in range(pieces)),
+             (end + 100, 0, PSH | ACK | FIN, 120), (end + 200, 1, ACK | FIN, 0), (end + 250, 0, ACK, 0)]
     return [parse(tcp(source, SITE, port, 80, f, n) if out else tcp(SITE, source, 80, port, f, n), at + dt) for dt, out, f, n in steps]
 
 
@@ -57,16 +67,21 @@ def judge_all(records, detector, answers=lambda k: None):
     return out
 
 
-# ---------------------------------------------------------------- the detector
-def test_ordinary_traffic_raises_no_question_and_no_alarm():
-    d = LiveDetector()
+# ---------------------------------------------------------------- the detector, with either model
+@pytest.fixture(params=["network", "tree"])
+def model(request):
+    return request.param
+
+
+def test_ordinary_traffic_raises_no_question_and_no_alarm(model):
+    d = LiveDetector(model=model)
     seen = judge_all(story(0, scan=0), d)
     assert {v.says for _, v in seen} == {NORMAL} and not d.kinds and d.ready
     assert len(d.first_rows) == d.learn_first == 250 and d.usual == 9  # ten visits a second by twelve visitors
 
 
-def test_one_question_and_the_answer_covers_the_rest_of_the_attack():
-    d = LiveDetector()
+def test_one_question_and_the_answer_covers_the_rest_of_the_attack(model):
+    d = LiveDetector(model=model)
     seen = judge_all(story(0), d, answers=lambda k: True)
     scan = [v.says for c, v in seen if c.src == ATTACKER]
     assert len(d.kinds) == 1 and d.kinds[0].facts["senders"] == [ATTACKER] and d.kinds[0].facts["ports"] == d.group_size
@@ -76,35 +91,53 @@ def test_one_question_and_the_answer_covers_the_rest_of_the_attack():
     assert sum(d.kinds[0].own) >= 45 and sum(d.own) >= 45  # the model alone has learned both
 
 
-def test_a_harmless_novelty_is_left_alone_after_no():
-    d = LiveDetector()
+def test_a_harmless_novelty_is_left_alone_after_no(model):
+    d = LiveDetector(model=model)
     seen = judge_all(story(0), d, answers=lambda k: False)
     assert [v.says for c, v in seen if c.src == ATTACKER][-50:] == [NORMAL] * 50
     assert len(d.kinds) == 1
 
 
-def test_a_changed_answer_leaves_no_trace_of_the_wrong_one():
-    d = LiveDetector()
+def test_a_changed_answer_leaves_no_trace_of_the_wrong_one(model):
+    d = LiveDetector(model=model)
     judge_all(story(0), d, answers=lambda k: False)
     kind = d.kinds[0]
     x = kind.rows[-1]
-    assert d._guess(x) is False
+    assert d.model.says_attack(x) is False
     assert d.answer(kind.id, True, 99.0) == len(kind.rows)
-    assert d._guess(x) is True and d.answer(kind.id, True, 99.0) == 0
-    assert not any(d._guess(o) for o in d.first_rows)
+    assert d.model.says_attack(x) is True and d.answer(kind.id, True, 99.0) == 0
+    assert not any(d.model.says_attack(o) for o in d.first_rows)
 
 
-def test_nothing_is_learned_from_an_unanswered_question():
-    d = LiveDetector()
+def test_nothing_is_learned_from_an_unanswered_question(model):
+    d = LiveDetector(model=model)
     judge_all(story(0, visits=340), d)  # nobody answers; the scan starts after the last visit
     assert d.kinds[0].attack is None
-    assert d.learned == 340
+    assert d.model.learned == 340
 
 
-def test_the_senders_address_is_never_an_input():
-    d = LiveDetector()
-    assert not any("IP" in f or "Src" in f for f in d.pipe._features)
-    a, b = (judge_all([r.replace(socket.inet_aton(ATTACKER), socket.inet_aton(new)) for r in story(0)], LiveDetector(), lambda k: True)
+def test_a_known_attack_from_a_new_computer_needs_no_question(model):
+    d = LiveDetector(model=model)
+    again = [r.replace(socket.inet_aton(ATTACKER), socket.inet_aton("127.0.0.99")) for r in story(0, visits=420, scan_from=0, scan=60)]
+    later = [struct.pack("<q", struct.unpack_from("<q", r)[0] + 60_000_000) + r[8:] for r in again]
+    seen = judge_all(story(0) + later, d, answers=lambda k: True)
+    assert len(d.kinds) == 1 and [v.says for c, v in seen if c.src == "127.0.0.99"][-45:] == [ATTACK] * 45
+    assert not [c for c, v in seen if c.src in practice.VISITORS and v.says != NORMAL]
+
+
+def test_something_new_is_not_blamed_for_an_attack_it_does_not_resemble(model):
+    """After an attack, everything unusual the model has ever seen was an attack. A few big uploads are new, and
+    too few to ask about: they must pass. (The tree alone would call all fourteen attacks.)"""
+    d = LiveDetector(model=model)
+    uploads = [r for k in range(14) for r in store("127.0.0.40", 50_000 + k, 50_000_000 + k * 50_000)]
+    seen = judge_all(story(0) + uploads, d, answers=lambda k: True)
+    assert [v.says for c, v in seen if c.src == "127.0.0.40"] == [NORMAL] * 14 and len(d.kinds) == 1
+
+
+def test_the_senders_address_is_never_an_input(model):
+    d = LiveDetector(model=model)
+    assert not any("IP" in f or "Src" in f for f in FEATURES)
+    a, b = (judge_all([r.replace(socket.inet_aton(ATTACKER), socket.inet_aton(new)) for r in story(0)], LiveDetector(model=model), lambda k: True)
             for new in (ATTACKER, "127.0.0.99"))
     assert [v.says for _, v in a] == [v.says for _, v in b]
 
@@ -136,21 +169,21 @@ def test_the_installed_network_knows_a_2017_port_scan():
 # ---------------------------------------------------------------- the score
 def test_the_score_counts_every_connection_once():
     d, s, asked = LiveDetector(), Score(0), None
-    s.event("scan", 34_000_000)
-    pairs = judge_all(story(0), d, answers=lambda k: True)
+    s.event("scan", 50_000_000)
+    pairs = judge_all(story(0, visits=580, scan_from=500), d, answers=lambda k: True)
     for k, (c, v) in enumerate(pairs):
         s.add(c, v, k % 2 == 0, 1_000, learning=k < d.learn_first)
         asked = asked or (v.says == ASKING and v)
-    s.event_over(39_000_000)
-    snap = s.snapshot(45_000_000)
+    s.event_over(55_000_000)
+    snap = s.snapshot(61_000_000)
     t, event = snap["totals"], snap["events"][0]
     assert t["attacks"] == 120 == t["ours_caught"] + t["ours_missed"] + t["ours_asking"] == t["once_caught"] + t["once_missed"]
-    assert t["normal"] == 420 - 250 and t["ours_false"] == 0 and t["once_false"] > 0
+    assert t["normal"] == 580 - 250 and t["ours_false"] == 0 and t["once_false"] > 0
     assert event["seen"] == 120 == sum(event["ours"].values()) and event["question"] == 0 and 0 < event["asked_after"] < 2
     lanes = snap["lanes"]
-    assert t["effort_low"] + t["effort_medium"] + t["effort_full"] == 120 + 170  # every judged connection has its effort
+    assert t["effort_low"] + t["effort_medium"] + t["effort_full"] == 120 + 330  # every judged connection has its effort
     assert t["effort_low"] > 0 and t["effort_full"] > 0
-    assert sum(lanes["learning"]) == 250 and sum(lanes["ours_caught"]) == t["ours_caught"] and len(lanes["normal"]) == 46
+    assert sum(lanes["learning"]) == 250 and sum(lanes["ours_caught"]) == t["ours_caught"] and len(lanes["normal"]) == 62
     assert snap["feed"][0]["t"] >= snap["feed"][-1]["t"] and len(snap["feed"]) == 12
 
 
@@ -236,15 +269,20 @@ def test_a_session_learns_asks_and_stops(watch, tmp_path):
     assert {"type", "watch"} == set(watch.messages[-1])
 
 
+def test_the_detector_can_still_choose_one_core_when_it_starts():
+    """NumPy reads the setting once, when it is loaded. So nothing may load it before the detector's process does."""
+    assert subprocess.run([sys.executable, "-c", "import sys, adaptiveml.watch.session; sys.exit('numpy' in sys.modules)"]).returncode == 0
+
+
 def test_a_no_to_windows_is_told_plainly(watch):
     watch.start(launch=refuse)
     assert until(lambda: watch.state["phase"] == "failed")
     assert "the answer was No" in watch.state["message"] and not watch.active
 
 
-def test_what_was_called_normal_is_asked_about_again_when_it_explodes():
+def test_what_was_called_normal_is_asked_about_again_when_it_explodes(model):
     """A person says "normal" about fifteen knocks. When three hundred come within a minute, it asks once more."""
-    d, said = LiveDetector(), []
+    d, said = LiveDetector(model=model), []
 
     def person(k):
         said.append(k.again)
@@ -255,11 +293,11 @@ def test_what_was_called_normal_is_asked_about_again_when_it_explodes():
     assert len(d.kinds) == 1 and d.kinds[0].again == 1 and d.kinds[0].attack is True
     assert NORMAL in scan[100:300] and scan[-250:] == [ATTACK] * 250
     assert sum(v.asks for _, v in seen) == 2
-    assert d._guess(d.kinds[0].rows[-1]) is True  # nothing of the first answer is left in the model
+    assert d.model.says_attack(d.kinds[0].rows[-1]) is True  # nothing of the first answer is left in the model
     assert not [c for c, v in seen if c.src != ATTACKER and v.says != NORMAL]
 
 
-def test_a_small_harmless_group_is_never_asked_about_twice():
-    d = LiveDetector()
+def test_a_small_harmless_group_is_never_asked_about_twice(model):
+    d = LiveDetector(model=model)
     seen = judge_all(story(0, scan=280), d, answers=lambda k: False)
     assert sum(v.asks for _, v in seen) == 1 and d.kinds[0].again == 0
