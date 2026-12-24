@@ -778,7 +778,7 @@ These supersede the corresponding text above. Each one is backed by a measuremen
 
 ## 16. The live detector (2026-12-24)
 
-An addition, not a change: the experiment engine works as before. The live detector reads real network traffic and runs our learner and effort controller on it. Its design and the mistakes on the way are in [live_detector.md](../research_testbed/research/live_detector.md).
+An addition, not a change: the experiment engine works as before. The live detector reads real network traffic and judges it with a small neural network that learns by our rule: after a mistake from everything, otherwise from little. Its design and the mistakes on the way are in [live_detector.md](../research_testbed/research/live_detector.md).
 
 ```mermaid
 flowchart LR
@@ -804,7 +804,10 @@ flowchart LR
 | The reader drops content and other addresses before anything leaves it | What is not collected cannot leak |
 | Practice network on 127 addresses; `_target()` refuses all others | The attacks cannot reach another computer, by construction and by test |
 | The same 83 numbers as CIC-IDS2017 | A model trained on the dataset can judge live traffic, which makes the comparison with the frozen network possible |
-| The network that learned once runs on NumPy, from a 202 KB file | The app needs neither PyTorch nor a graphics card |
+| Both networks run on NumPy; the one that learned once comes from a 202 KB file | The app needs neither PyTorch nor a graphics card |
+| Both networks have the same size and the same 86 inputs | The comparison on the page shows one difference only: whether the network keeps learning |
+| The model inside is exchangeable (`network.py`, `tree.py`) | The tree of the main results can be compared with the network on the same traffic |
+| The detector uses one processor core | Sums this small take twice as long when NumPy shares them out |
 | The state is a full snapshot, not a stream of changes | A page that connects late, or reconnects, is right at once |
 | The server sends a sign of life every 4 seconds | A server that dies suddenly leaves the connection open behind a proxy; only silence tells |
 | A live session, a replay and an experiment exclude each other (409) | Runs never share the processor |
@@ -814,6 +817,7 @@ flowchart LR
 |---|---|
 | `watch/reader.py`, `connections.py`, `link.py` | `tests/test_watch_connections.py` |
 | `watch/practice.py` | `tests/test_watch_practice.py` |
-| `watch/senders.py`, `detector.py`, `once.py`, `score.py`, `session.py` | `tests/test_watch_session.py` |
+| `watch/network.py` | `tests/test_watch_network.py` |
+| `watch/senders.py`, `detector.py`, `tree.py`, `once.py`, `score.py`, `session.py` | `tests/test_watch_session.py` |
 | `api/watch.py` | `tests/test_watch_api.py` |
 | `frontend/src/watch/` | `story.test.ts`, `recorded.test.ts` |

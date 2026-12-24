@@ -92,7 +92,7 @@ def test_a_long_attack_does_not_make_it_forget_normal_traffic():
     assert np.mean([m.says_attack(x) for x in ordinary(rng, 300)]) < 0.02
 
 
-def test_it_works_hard_only_when_something_changes():
+def test_it_works_hard_only_after_a_mistake():
     rng, m = ready()
 
     def steps(rows, answer):
@@ -101,17 +101,21 @@ def test_it_works_hard_only_when_something_changes():
             m.learn(x, answer)
         return m.net.steps - before
 
-    steps(ordinary(rng, 32 * n.CALM), False)  # calm sets in
-    assert m.level == LOW
+    assert steps(ordinary(rng, 384), False) == 12 and m.level == FULL  # 12 blocks, all learned
+    steps(ordinary(rng, 32), False)
+    assert m.right >= n.CALM * m.first == 400 and m.level == LOW
     assert steps(ordinary(rng, 32 * 100), False) == 5  # 1 block in 20
-    m.lesson(list(attack(rng, 15)), True)
-    assert m.level == FULL
-    mixed = 0
-    for _ in range(10):
-        mixed += steps(attack(rng, 20), True) + steps(ordinary(rng, 12), False)
-    assert mixed == 10 and m.level == FULL  # every block, while attacks and visits alternate
-    steps(ordinary(rng, 32 * (n.CALM + 2)), False)
+
+    m.lesson(list(attack(rng, 15)), True)  # a person's answer wakes it up
+    assert m.level == FULL and steps(attack(rng, 320), True) == 10
+    for _ in range(40):  # attacks and visits alternate, and it gets them right: nothing to learn
+        steps(attack(rng, 20), True)
+        steps(ordinary(rng, 12), False)
     assert m.level == LOW
+
+    odd = attack(rng, 1)
+    m.learn(odd[0], not m.says_attack(odd[0]))  # one mistake is enough
+    assert m.level == FULL and m.right == 0
 
 
 def test_the_same_traffic_gives_the_same_network():

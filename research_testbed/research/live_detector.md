@@ -1,6 +1,6 @@
 # The live detector: design, mistakes on the way, and how it was tested
 
-Built on 24 December 2026. Results: [reports/live](../reports/live/report.md). Code: `backend/adaptiveml/watch/`.
+Built on 24 and 25 December 2026. Results: [reports/live](../reports/live/report.md). Code: `backend/adaptiveml/watch/`.
 
 ## The question
 
@@ -16,6 +16,7 @@ few questions as possible?
 | `connections.py` | Puts packets together into connections with the same 83 numbers as CIC-IDS2017 |
 | `senders.py` | Three more numbers: how many connections the sender finished in the last ten seconds, to how many ports, and the share refused |
 | `detector.py` | Judges, asks, learns |
+| `network.py` | The model inside: a small neural network that keeps learning. `tree.py` is the first version's tree |
 | `practice.py` | The practice network: a website, twelve visitors, attackers, all on 127 addresses inside the laptop |
 
 **What it learns from.** (1) The first 250 connections count as normal. (2) A person's answers. Nothing else: a
@@ -27,9 +28,12 @@ one sender. One question covers the group, and every later connection like it.
 **When it asks again.** An answer is given about 15 connections. If something it was told is normal comes 300 times
 within a minute, it asks once more and learns nothing from it until then (added on the last day; see point 7 below).
 
-**How it decides.** Like something answered: that answer. Like ordinary traffic: normal. Like both, or like
-nothing known: its model decides. The model is the learner and the effort controller of the main results,
-unchanged, with the small device's limits.
+**How it decides.** Like something answered: that answer. Like ordinary traffic: normal. Like both: its model
+decides. Like nothing known: normal, unless the connection itself resembles a known attack and the model says so too.
+
+**The model** is a neural network with 256 and 128 units, the same size as the frozen one it is compared with. Our
+rule tells it when to learn: after a mistake or a person's answer from every block of 32 connections; once it has
+been right twice as many times in a row as it learned at the start, from 1 block in 20.
 
 ## The 83 numbers are the dataset's
 
@@ -69,24 +73,45 @@ is not reported two minutes late.
    told is normal explodes. The rule changes nothing in the live rounds, and there one wrong answer now heals by itself.
    Thursday gave the idea, so its result with the rule is not a fair test.
 
-Steps 1 to 4 were made on the first recording (`practice-1`) and one more (`session-20261224-220217`). The report
-uses a third recording, made after the design was finished.
+Steps 1 to 4 were made on the first recording (`practice-1`) and one more (`session-20261224-220217`).
+
+Then the tree was replaced by a network, and more went wrong:
+
+8. **Units that fell silent.** In a network with the usual units (ReLU), one lesson could switch many of them off for
+   good. After learning a scan it gave every scan connection a score of exactly 0.00, neither attack nor normal. A
+   silent unit now passes on 1% of its input, so it can learn to speak again, and a lesson ends only when the
+   network is clearly right.
+9. **Thirty means nothing by itself.** The first network got its numbers on a fixed scale. Now each is compared with what
+   is usual on this network. That, and practising attacks and normal connections in equal numbers, halved its mistakes
+   on Tuesday and Wednesday.
+10. **It blamed everything new.** After an attack, all that the model had ever seen of the unusual was an attack. So
+    something unfamiliar is now called an attack only if the connection itself resembles a known one.
+11. **Our practice network gave the attacks away.** Only attackers ever got "wrong password" back. A detector could have
+    learned that instead of what an attack is. The visitors now mistype passwords too.
+12. **The rule was too nervous.** At first the network also took every change between normal and attack for a sign that
+    something happens. During an attack these alternate all the time, so it worked at full effort for 99% of a live
+    session. Now only a mistake or an answer counts. On Tuesday and Wednesday it learns less and makes fewer mistakes.
 
 ## How it was tested
 
-- **Practice network.** One recording of 14 minutes, a million packets, three rounds with the attacks in different
-  orders. Every round is judged by a new detector that starts from the 250 connections before it.
+- **Practice network.** One recording of 25 minutes, 1.6 million packets, five rounds with the attacks in different
+  orders. Every round is judged by a new detector that starts from the 250 connections before it. Rounds 1 and 2 were
+  used to choose, rounds 3 to 5 for the report. The report's rounds were run twice, because the rule was changed after
+  the first time (point 12), on the evidence of the other recordings and of Tuesday and Wednesday. The results hardly
+  changed. (The first version, with the tree, was tested on an earlier recording. Its report is in commit dfe946b.)
+- **Tree or network.** Both inside the same detector, on the same rounds, from three starting points each. With the
+  person's answers there is little between them. By itself the network is clearly better.
 - **Another network.** The recorded lab network of CIC-IDS2017, whole days, with the same code. The detector gets
   no right answers, only those of a simulated person who needs 30 seconds each. The learning time and the group size
   were chosen on Tuesday and Wednesday; Thursday and Friday were then run once. (Earlier work had already used those
-  two days to test other detectors. This one had never seen them.) After point 7 all four days were run again; the
-  report keeps both tables apart.
+  two days to test other detectors. This one had never seen them.) After point 7 all four days were run again, and once
+  more with the network inside; the report keeps the tables apart.
 
 ## What the parts are, and what is ours
 
-Nearest-neighbour memory, replay, sender counts and asking a person (active learning) are known ideas. What we put
-together is a detector that starts on a network it has never seen, asks one question per new thing, learns from the
-answer within a second, and spends little computing time while nothing changes.
+Neural networks, nearest-neighbour memory, replay, sender counts and asking a person (active learning) are known ideas.
+What we put together is a detector that starts on a network it has never seen, asks one question per new thing, learns
+from the answer within a second, and spends little computing time while nothing changes.
 
 ## Limits
 

@@ -60,8 +60,9 @@ orders; every round is judged by a new detector that starts from the 250 connect
 comes twice, from two addresses. The person was simulated: correct answers, 6 seconds after the question. Every version
 judged the same recording. Script: `research_testbed/scripts/live_report.py`.
 
-Rounds {words(used['rounds_for_development'])} were used to choose between designs. **All tables here show rounds {words(used['rounds'])}**, which were replayed once, after
-the design was fixed.
+Rounds {words(used['rounds_for_development'])} were used to choose between designs. **All tables here show rounds {words(used['rounds'])}.** They were replayed twice: once with an
+earlier rule for when the network learns, and once after that rule was changed because of other recordings. The results
+hardly differ.
 
 ## Attack connections called an attack
 
@@ -246,17 +247,26 @@ connection is judged when it arrives; the learning is shared by its block of 32.
         row = lambda rule, name: [name, *(pct(mean(r["caught_share"] for r in of(rule, d))) for d in DAYS), *(pct(mean(r["false_share"] for r in of(rule, d)), 2) for d in DAYS),  # noqa: E731
                                   *(f"{mean(r['mistakes'] for r in of(rule, d)):,.0f}" for d in DAYS), pct(mean(r["blocks_learned"] for d in DAYS for r in of(rule, d)), 0) + " of blocks",
                                   f"{us[rule]:.0f} µs" if us else "—"]
+        first = read("deep", "tables", "live_network_first_rule.csv")
+        before = mean(r["mistakes"] for r in first if r["day"] in DAYS)
         out += ["""
 
 ## What we built from it
 
 The Live page's detector has such a network inside, written with NumPy so that it needs neither PyTorch nor a graphics card
-(`backend/adaptiveml/watch/network.py`). Two things are new against the versions above: every number is compared with what is usual
-on this network, and attacks and normal connections are practised in equal numbers. Both were chosen on Tuesday, Wednesday and the
-practice network. Then it was run once on Thursday and Friday, new each day, with the right answers. Means of three runs. Script:
-`research_testbed/scripts/network_on_days.py`.
+(`backend/adaptiveml/watch/network.py`). It is new each day, and gets the right answers here. Three things differ from the versions
+above:
 
-""", table([*head, "Learns from", "Time per connection"], [row("always", "The live detector's network, learns from everything"), row("our rule", "**The same with our idea**, as on the Live page")])]
+- Every number is compared with what is usual on this network.
+- Attacks and normal connections are practised in equal numbers.
+- Our rule is simpler: after a mistake it learns from every block. Once it has been right 2,000 times in a row, 1 block in 20 is
+  enough.
+
+""", table([*head, "Learns from", "Time per connection"], [row("always", "The live detector's network, learns from everything"), row("our rule", "**The same with our idea**, as on the Live page")]), f"""
+
+Means of three runs. All settings were chosen on Tuesday, Wednesday and the practice network. Thursday and Friday were run twice: the
+first time with an earlier rule ({before:,.0f} mistakes a day), which was then replaced because of Tuesday and Wednesday.
+Script: `research_testbed/scripts/network_on_days.py`."""]
     out.append("""
 
 ## Limits

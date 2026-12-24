@@ -53,15 +53,22 @@ connection is judged when it arrives; the learning is shared by its block of 32.
 ## What we built from it
 
 The Live page's detector has such a network inside, written with NumPy so that it needs neither PyTorch nor a graphics card
-(`backend/adaptiveml/watch/network.py`). Two things are new against the versions above: every number is compared with what is usual
-on this network, and attacks and normal connections are practised in equal numbers. Both were chosen on Tuesday, Wednesday and the
-practice network. Then it was run once on Thursday and Friday, new each day, with the right answers. Means of three runs. Script:
-`research_testbed/scripts/network_on_days.py`.
+(`backend/adaptiveml/watch/network.py`). It is new each day, and gets the right answers here. Three things differ from the versions
+above:
+
+- Every number is compared with what is usual on this network.
+- Attacks and normal connections are practised in equal numbers.
+- Our rule is simpler: after a mistake it learns from every block. Once it has been right 2,000 times in a row, 1 block in 20 is
+  enough.
 
 | Model | Attacks caught, Thursday | Attacks caught, Friday | False alarms, Thursday | False alarms, Friday | Mistakes, Thursday | Mistakes, Friday | Learns from | Time per connection |
 |---|--:|--:|--:|--:|--:|--:|--:|--:|
-| The live detector's network, learns from everything | 99.4 % | 99.9 % | 0.21 % | 0.07 % | 1,064 | 405 | 100 % of blocks | 29 µs |
-| **The same with our idea**, as on the Live page | 99.3 % | 99.9 % | 0.17 % | 0.11 % | 1,022 | 540 | 36 % of blocks | 16 µs |
+| The live detector's network, learns from everything | 99.4 % | 99.9 % | 0.21 % | 0.07 % | 1,064 | 405 | 100 % of blocks | 30 µs |
+| **The same with our idea**, as on the Live page | 99.4 % | 99.9 % | 0.16 % | 0.11 % | 934 | 556 | 36 % of blocks | 18 µs |
+
+Means of three runs. All settings were chosen on Tuesday, Wednesday and the practice network. Thursday and Friday were run twice: the
+first time with an earlier rule (781 mistakes a day), which was then replaced because of Tuesday and Wednesday.
+Script: `research_testbed/scripts/network_on_days.py`.
 
 ## Limits
 

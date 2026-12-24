@@ -1,7 +1,7 @@
 day,rule,seed,connections,blocks_learned,us_per_connection
-thursday,always,11,199000,1.0,27.382255
-thursday,our rule,11,199000,0.178514,14.969972
-thursday,always,12,199000,1.0,29.425561
-thursday,our rule,12,199000,0.175137,15.448213
-thursday,always,13,199000,1.0,28.985454
-thursday,our rule,13,199000,0.206497,16.139453
+thursday,always,11,199000,1.0,29.435872
+thursday,our rule,11,199000,0.304921,18.18161
+thursday,always,12,199000,1.0,30.957665
+thursday,our rule,12,199000,0.297523,18.079599
+thursday,always,13,199000,1.0,30.129265
+thursday,our rule,13,199000,0.303956,18.558641

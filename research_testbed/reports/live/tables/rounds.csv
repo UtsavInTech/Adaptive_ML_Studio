@@ -3,7 +3,7 @@ session-20261224-231800,3,ours,Port scan,1,1000,745,241,14,0.745,3
 session-20261224-231800,3,ours,Port scan,2,1000,1000,0,0,1.0,3
 session-20261224-231800,3,ours,Password guessing,1,300,194,73,33,0.6467,3
 session-20261224-231800,3,ours,Password guessing,2,300,287,0,13,0.9567,3
-session-20261224-231800,3,ours,Request flood,1,1500,1484,0,16,0.9893,3
+session-20261224-231800,3,ours,Request flood,1,1500,1485,0,15,0.99,3
 session-20261224-231800,3,ours,Request flood,2,1500,1485,0,15,0.99,3
 session-20261224-231800,3,ours,Night backup,1,60,0,16,44,0.0,3
 session-20261224-231800,3,ours,Night backup,2,60,0,0,60,0.0,3
@@ -12,11 +12,11 @@ session-20261224-231800,3,model alone,Port scan,1,1000,988,0,12,0.988,3
 session-20261224-231800,3,model alone,Port scan,2,1000,1000,0,0,1.0,3
 session-20261224-231800,3,model alone,Password guessing,1,300,194,0,106,0.6467,3
 session-20261224-231800,3,model alone,Password guessing,2,300,286,0,14,0.9533,3
-session-20261224-231800,3,model alone,Request flood,1,1500,1483,0,17,0.9887,3
+session-20261224-231800,3,model alone,Request flood,1,1500,1484,0,16,0.9893,3
 session-20261224-231800,3,model alone,Request flood,2,1500,1485,0,15,0.99,3
-session-20261224-231800,3,model alone,Night backup,1,60,4,0,56,0.0667,3
+session-20261224-231800,3,model alone,Night backup,1,60,3,0,57,0.05,3
 session-20261224-231800,3,model alone,Night backup,2,60,0,0,60,0.0,3
-session-20261224-231800,3,model alone,Ordinary visits,1,1482,0,0,1482,0.0,3
+session-20261224-231800,3,model alone,Ordinary visits,1,1482,1,0,1481,0.0007,3
 session-20261224-231800,3,no crowd,Port scan,1,1000,745,241,14,0.745,2
 session-20261224-231800,3,no crowd,Port scan,2,1000,1000,0,0,1.0,2
 session-20261224-231800,3,no crowd,Password guessing,1,300,0,0,300,0.0,2
@@ -47,8 +47,8 @@ session-20261224-231800,3,one wrong answer,Ordinary visits,1,1482,0,0,1482,0.0,4
 session-20261224-231800,3,answer after 2 s,Port scan,1,1000,905,81,14,0.905,3
 session-20261224-231800,3,answer after 2 s,Port scan,2,1000,1000,0,0,1.0,3
 session-20261224-231800,3,answer after 2 s,Password guessing,1,300,242,25,33,0.8067,3
-session-20261224-231800,3,answer after 2 s,Password guessing,2,300,286,0,14,0.9533,3
-session-20261224-231800,3,answer after 2 s,Request flood,1,1500,1485,0,15,0.99,3
+session-20261224-231800,3,answer after 2 s,Password guessing,2,300,287,0,13,0.9567,3
+session-20261224-231800,3,answer after 2 s,Request flood,1,1500,1484,0,16,0.9893,3
 session-20261224-231800,3,answer after 2 s,Request flood,2,1500,1485,0,15,0.99,3
 session-20261224-231800,3,answer after 2 s,Night backup,1,60,0,6,54,0.0,3
 session-20261224-231800,3,answer after 2 s,Night backup,2,60,0,0,60,0.0,3
@@ -57,7 +57,7 @@ session-20261224-231800,3,answer after 6 s,Port scan,1,1000,745,241,14,0.745,3
 session-20261224-231800,3,answer after 6 s,Port scan,2,1000,1000,0,0,1.0,3
 session-20261224-231800,3,answer after 6 s,Password guessing,1,300,194,73,33,0.6467,3
 session-20261224-231800,3,answer after 6 s,Password guessing,2,300,287,0,13,0.9567,3
-session-20261224-231800,3,answer after 6 s,Request flood,1,1500,1484,0,16,0.9893,3
+session-20261224-231800,3,answer after 6 s,Request flood,1,1500,1485,0,15,0.99,3
 session-20261224-231800,3,answer after 6 s,Request flood,2,1500,1485,0,15,0.99,3
 session-20261224-231800,3,answer after 6 s,Night backup,1,60,0,16,44,0.0,3
 session-20261224-231800,3,answer after 6 s,Night backup,2,60,0,0,60,0.0,3
@@ -66,7 +66,7 @@ session-20261224-231800,3,answer after 15 s,Port scan,1,1000,385,601,14,0.385,3
 session-20261224-231800,3,answer after 15 s,Port scan,2,1000,1000,0,0,1.0,3
 session-20261224-231800,3,answer after 15 s,Password guessing,1,300,87,180,33,0.29,3
 session-20261224-231800,3,answer after 15 s,Password guessing,2,300,287,0,13,0.9567,3
-session-20261224-231800,3,answer after 15 s,Request flood,1,1500,1484,0,16,0.9893,3
+session-20261224-231800,3,answer after 15 s,Request flood,1,1500,1485,0,15,0.99,3
 session-20261224-231800,3,answer after 15 s,Request flood,2,1500,1485,0,15,0.99,3
 session-20261224-231800,3,answer after 15 s,Night backup,1,60,0,38,22,0.0,3
 session-20261224-231800,3,answer after 15 s,Night backup,2,60,0,0,60,0.0,3
@@ -82,8 +82,8 @@ session-20261224-231800,3,answer after 30 s,Night backup,2,60,0,0,60,0.0,3
 session-20261224-231800,3,answer after 30 s,Ordinary visits,1,1482,0,0,1482,0.0,3
 session-20261224-231800,4,ours,Port scan,1,1000,745,240,15,0.745,3
 session-20261224-231800,4,ours,Port scan,2,1000,1000,0,0,1.0,3
-session-20261224-231800,4,ours,Password guessing,1,300,282,0,18,0.94,3
-session-20261224-231800,4,ours,Password guessing,2,300,283,0,17,0.9433,3
+session-20261224-231800,4,ours,Password guessing,1,300,281,0,19,0.9367,3
+session-20261224-231800,4,ours,Password guessing,2,300,285,0,15,0.95,3
 session-20261224-231800,4,ours,Request flood,1,1500,1104,360,36,0.736,3
 session-20261224-231800,4,ours,Request flood,2,1500,1485,0,15,0.99,3
 session-20261224-231800,4,ours,Night backup,1,60,0,15,45,0.0,3
@@ -91,8 +91,8 @@ session-20261224-231800,4,ours,Night backup,2,60,0,0,60,0.0,3
 session-20261224-231800,4,ours,Ordinary visits,1,1542,0,0,1542,0.0,3
 session-20261224-231800,4,model alone,Port scan,1,1000,746,0,254,0.746,3
 session-20261224-231800,4,model alone,Port scan,2,1000,1000,0,0,1.0,3
-session-20261224-231800,4,model alone,Password guessing,1,300,281,0,19,0.9367,3
-session-20261224-231800,4,model alone,Password guessing,2,300,282,0,18,0.94,3
+session-20261224-231800,4,model alone,Password guessing,1,300,280,0,20,0.9333,3
+session-20261224-231800,4,model alone,Password guessing,2,300,285,0,15,0.95,3
 session-20261224-231800,4,model alone,Request flood,1,1500,1104,0,396,0.736,3
 session-20261224-231800,4,model alone,Request flood,2,1500,1485,0,15,0.99,3
 session-20261224-231800,4,model alone,Night backup,1,60,0,0,60,0.0,3
@@ -118,7 +118,7 @@ session-20261224-231800,4,learn once,Night backup,2,60,8,0,52,0.1333,
 session-20261224-231800,4,learn once,Ordinary visits,1,1542,36,0,1506,0.0233,
 session-20261224-231800,4,one wrong answer,Port scan,1,1000,745,240,15,0.745,4
 session-20261224-231800,4,one wrong answer,Port scan,2,1000,1000,0,0,1.0,4
-session-20261224-231800,4,one wrong answer,Password guessing,1,300,284,0,16,0.9467,4
+session-20261224-231800,4,one wrong answer,Password guessing,1,300,283,0,17,0.9433,4
 session-20261224-231800,4,one wrong answer,Password guessing,2,300,285,0,15,0.95,4
 session-20261224-231800,4,one wrong answer,Request flood,1,1500,446,719,335,0.2973,4
 session-20261224-231800,4,one wrong answer,Request flood,2,1500,1485,0,15,0.99,4
@@ -127,8 +127,8 @@ session-20261224-231800,4,one wrong answer,Night backup,2,60,0,0,60,0.0,4
 session-20261224-231800,4,one wrong answer,Ordinary visits,1,1542,0,0,1542,0.0,4
 session-20261224-231800,4,answer after 2 s,Port scan,1,1000,905,80,15,0.905,3
 session-20261224-231800,4,answer after 2 s,Port scan,2,1000,1000,0,0,1.0,3
-session-20261224-231800,4,answer after 2 s,Password guessing,1,300,285,0,15,0.95,3
-session-20261224-231800,4,answer after 2 s,Password guessing,2,300,282,0,18,0.94,3
+session-20261224-231800,4,answer after 2 s,Password guessing,1,300,280,0,20,0.9333,3
+session-20261224-231800,4,answer after 2 s,Password guessing,2,300,285,0,15,0.95,3
 session-20261224-231800,4,answer after 2 s,Request flood,1,1500,1344,120,36,0.896,3
 session-20261224-231800,4,answer after 2 s,Request flood,2,1500,1485,0,15,0.99,3
 session-20261224-231800,4,answer after 2 s,Night backup,1,60,0,5,55,0.0,3
@@ -136,8 +136,8 @@ session-20261224-231800,4,answer after 2 s,Night backup,2,60,0,0,60,0.0,3
 session-20261224-231800,4,answer after 2 s,Ordinary visits,1,1542,0,0,1542,0.0,3
 session-20261224-231800,4,answer after 6 s,Port scan,1,1000,745,240,15,0.745,3
 session-20261224-231800,4,answer after 6 s,Port scan,2,1000,1000,0,0,1.0,3
-session-20261224-231800,4,answer after 6 s,Password guessing,1,300,282,0,18,0.94,3
-session-20261224-231800,4,answer after 6 s,Password guessing,2,300,283,0,17,0.9433,3
+session-20261224-231800,4,answer after 6 s,Password guessing,1,300,281,0,19,0.9367,3
+session-20261224-231800,4,answer after 6 s,Password guessing,2,300,285,0,15,0.95,3
 session-20261224-231800,4,answer after 6 s,Request flood,1,1500,1104,360,36,0.736,3
 session-20261224-231800,4,answer after 6 s,Request flood,2,1500,1485,0,15,0.99,3
 session-20261224-231800,4,answer after 6 s,Night backup,1,60,0,15,45,0.0,3
@@ -145,8 +145,8 @@ session-20261224-231800,4,answer after 6 s,Night backup,2,60,0,0,60,0.0,3
 session-20261224-231800,4,answer after 6 s,Ordinary visits,1,1542,0,0,1542,0.0,3
 session-20261224-231800,4,answer after 15 s,Port scan,1,1000,386,599,15,0.386,3
 session-20261224-231800,4,answer after 15 s,Port scan,2,1000,1000,0,0,1.0,3
-session-20261224-231800,4,answer after 15 s,Password guessing,1,300,283,0,17,0.9433,3
-session-20261224-231800,4,answer after 15 s,Password guessing,2,300,284,0,16,0.9467,3
+session-20261224-231800,4,answer after 15 s,Password guessing,1,300,285,0,15,0.95,3
+session-20261224-231800,4,answer after 15 s,Password guessing,2,300,285,0,15,0.95,3
 session-20261224-231800,4,answer after 15 s,Request flood,1,1500,565,899,36,0.3767,3
 session-20261224-231800,4,answer after 15 s,Request flood,2,1500,1485,0,15,0.99,3
 session-20261224-231800,4,answer after 15 s,Night backup,1,60,0,38,22,0.0,3
@@ -155,16 +155,16 @@ session-20261224-231800,4,answer after 15 s,Ordinary visits,1,1542,0,0,1542,0.0,
 session-20261224-231800,4,answer after 30 s,Port scan,1,1000,0,985,15,0.0,3
 session-20261224-231800,4,answer after 30 s,Port scan,2,1000,1000,0,0,1.0,3
 session-20261224-231800,4,answer after 30 s,Password guessing,1,300,285,0,15,0.95,3
-session-20261224-231800,4,answer after 30 s,Password guessing,2,300,284,0,16,0.9467,3
+session-20261224-231800,4,answer after 30 s,Password guessing,2,300,285,0,15,0.95,3
 session-20261224-231800,4,answer after 30 s,Request flood,1,1500,0,1464,36,0.0,3
-session-20261224-231800,4,answer after 30 s,Request flood,2,1500,1485,0,15,0.99,3
+session-20261224-231800,4,answer after 30 s,Request flood,2,1500,1484,0,16,0.9893,3
 session-20261224-231800,4,answer after 30 s,Night backup,1,60,0,46,14,0.0,3
 session-20261224-231800,4,answer after 30 s,Night backup,2,60,0,0,60,0.0,3
 session-20261224-231800,4,answer after 30 s,Ordinary visits,1,1542,0,0,1542,0.0,3
 session-20261224-231800,5,ours,Port scan,1,1000,744,242,14,0.744,3
 session-20261224-231800,5,ours,Port scan,2,1000,1000,0,0,1.0,3
 session-20261224-231800,5,ours,Password guessing,1,300,190,72,38,0.6333,3
-session-20261224-231800,5,ours,Password guessing,2,300,280,0,20,0.9333,3
+session-20261224-231800,5,ours,Password guessing,2,300,281,0,19,0.9367,3
 session-20261224-231800,5,ours,Request flood,1,1500,1482,0,18,0.988,3
 session-20261224-231800,5,ours,Request flood,2,1500,1481,0,19,0.9873,3
 session-20261224-231800,5,ours,Night backup,1,60,0,15,45,0.0,3
@@ -173,12 +173,12 @@ session-20261224-231800,5,ours,Ordinary visits,1,1471,2,0,1469,0.0014,3
 session-20261224-231800,5,model alone,Port scan,1,1000,744,0,256,0.744,3
 session-20261224-231800,5,model alone,Port scan,2,1000,1000,0,0,1.0,3
 session-20261224-231800,5,model alone,Password guessing,1,300,190,0,110,0.6333,3
-session-20261224-231800,5,model alone,Password guessing,2,300,281,0,19,0.9367,3
+session-20261224-231800,5,model alone,Password guessing,2,300,282,0,18,0.94,3
 session-20261224-231800,5,model alone,Request flood,1,1500,1487,0,13,0.9913,3
-session-20261224-231800,5,model alone,Request flood,2,1500,1482,0,18,0.988,3
-session-20261224-231800,5,model alone,Night backup,1,60,4,0,56,0.0667,3
+session-20261224-231800,5,model alone,Request flood,2,1500,1483,0,17,0.9887,3
+session-20261224-231800,5,model alone,Night backup,1,60,6,0,54,0.1,3
 session-20261224-231800,5,model alone,Night backup,2,60,0,0,60,0.0,3
-session-20261224-231800,5,model alone,Ordinary visits,1,1471,4,0,1467,0.0027,3
+session-20261224-231800,5,model alone,Ordinary visits,1,1471,3,0,1468,0.002,3
 session-20261224-231800,5,no crowd,Port scan,1,1000,744,242,14,0.744,2
 session-20261224-231800,5,no crowd,Port scan,2,1000,1000,0,0,1.0,2
 session-20261224-231800,5,no crowd,Password guessing,1,300,0,0,300,0.0,2
@@ -209,7 +209,7 @@ session-20261224-231800,5,one wrong answer,Ordinary visits,1,1471,2,0,1469,0.001
 session-20261224-231800,5,answer after 2 s,Port scan,1,1000,904,82,14,0.904,3
 session-20261224-231800,5,answer after 2 s,Port scan,2,1000,1000,0,0,1.0,3
 session-20261224-231800,5,answer after 2 s,Password guessing,1,300,237,25,38,0.79,3
-session-20261224-231800,5,answer after 2 s,Password guessing,2,300,282,0,18,0.94,3
+session-20261224-231800,5,answer after 2 s,Password guessing,2,300,280,0,20,0.9333,3
 session-20261224-231800,5,answer after 2 s,Request flood,1,1500,1482,0,18,0.988,3
 session-20261224-231800,5,answer after 2 s,Request flood,2,1500,1481,0,19,0.9873,3
 session-20261224-231800,5,answer after 2 s,Night backup,1,60,0,5,55,0.0,3
@@ -218,7 +218,7 @@ session-20261224-231800,5,answer after 2 s,Ordinary visits,1,1471,2,0,1469,0.001
 session-20261224-231800,5,answer after 6 s,Port scan,1,1000,744,242,14,0.744,3
 session-20261224-231800,5,answer after 6 s,Port scan,2,1000,1000,0,0,1.0,3
 session-20261224-231800,5,answer after 6 s,Password guessing,1,300,190,72,38,0.6333,3
-session-20261224-231800,5,answer after 6 s,Password guessing,2,300,280,0,20,0.9333,3
+session-20261224-231800,5,answer after 6 s,Password guessing,2,300,281,0,19,0.9367,3
 session-20261224-231800,5,answer after 6 s,Request flood,1,1500,1482,0,18,0.988,3
 session-20261224-231800,5,answer after 6 s,Request flood,2,1500,1481,0,19,0.9873,3
 session-20261224-231800,5,answer after 6 s,Night backup,1,60,0,15,45,0.0,3

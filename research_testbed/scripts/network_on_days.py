@@ -8,10 +8,14 @@ connection. Like our detectors in the main results it knows nothing in the morni
 1,000 connections of the day, judges each of the others before it is told the answer, and learns.
 
     always      a learning step after every block of 32 connections
-    our rule    only when it matters: a mistake or a change among the last blocks, otherwise 1 block in 20
+    our rule    after a mistake every block, until it has been right 2,000 times in a row; then 1 block in 20
 
-Its settings were chosen on Tuesday and Wednesday (and on recordings of the practice network); Thursday and
-Friday were then run once. Writes reports/deep/tables/live_network.csv and live_network_time.csv.
+Its settings were chosen on Tuesday and Wednesday (and on recordings of the practice network) before Thursday
+and Friday were run. Our rule was changed once after that, again on Tuesday, Wednesday and the practice network,
+and Thursday and Friday were run a second time. The first rule's results are kept in
+tables/live_network_first_rule.csv; its code is commit 35b0297.
+
+Writes reports/deep/tables/live_network.csv and live_network_time.csv.
 Needs research_testbed/deep/prepare.py's fast copy of the dataset.
 """
 from __future__ import annotations

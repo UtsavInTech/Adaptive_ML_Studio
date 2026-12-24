@@ -37,6 +37,7 @@ from pathlib import Path  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "backend"))
+from adaptiveml.engine.steady import keep_full_speed  # noqa: E402
 from adaptiveml.watch import practice  # noqa: E402
 from adaptiveml.watch.connections import ConnectionTable, split  # noqa: E402
 from adaptiveml.watch.detector import ATTACK, LiveDetector  # noqa: E402
@@ -194,9 +195,14 @@ def main() -> None:
             wrong = [sum(r[key] for r in mine if r["traffic"] == NAMES[k]) for k in ("visits", "backup")]  # over all three starts
             print(f"  {m:8s} {name:12s} second time " + ", ".join(f"{NAMES[k].lower()} {share(NAMES[k], 2):.1%}" for k in practice.ATTACKS)
                   + f"; called attacks by mistake: {wrong[0]} visits and {wrong[1]} backup connections")
-    # How long each needs, one after the other on an otherwise idle computer.
-    times = {m: [r for r in compare(path, first - 1, m, SEEDS[0])] for m in MODELS}
-    us = {m: round(sum(r["us"] * r["connections"] for r in rows) / sum(r["connections"] for r in rows), 1) for m, rows in times.items()}
+    # How long each needs: one after the other, at full speed as in the app, on an otherwise idle computer.
+    keep_full_speed()
+    per_connection = lambda rows: sum(r["us"] * r["connections"] for r in rows) / sum(r["connections"] for r in rows)  # noqa: E731
+    us = {m: [] for m in MODELS}
+    for k in turns:
+        for m in MODELS:
+            us[m].append(per_connection(compare(path, k, m, SEEDS[0])))
+    us = {m: round(sum(v) / len(v), 1) for m, v in us.items()}
     print("  time per connection, learning included:", ", ".join(f"{m} {t} µs" for m, t in us.items()))
     (OUT / "used.json").write_text(json.dumps({"recording": Path(path).stem, "rounds": [k + 1 for k in turns], "rounds_for_development": list(range(1, first)),
                                                "us_per_connection": us}, indent=1) + "\n", encoding="utf-8", newline="\n")

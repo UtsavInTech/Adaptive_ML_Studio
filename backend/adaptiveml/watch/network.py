@@ -11,18 +11,22 @@ comes out, above zero for "attack". That is about 55,000 weights, or 220 KB.
 from the average, in units of its usual spread? Thirty connections in ten seconds mean nothing by themselves;
 where visitors make five, they stand out. This halved the mistakes, on the recorded days as well as live.
 
-**Learning.** It takes one step after every `BLOCK` connections whose right answer is known. A step looks at
-the block and at `OLD` earlier connections, so that it does not forget: a network that saw only the newest
-traffic would soon call everything an attack, or nothing. The earlier ones come from a memory of `KEPT`
-connections, half of it the latest, half a fair sample of everything before. Attacks and normal connections
-are drawn in equal numbers, however rare one of them is at the moment.
+**Learning.** It learns in blocks of `BLOCK` connections whose right answer is known, one step per block. A
+step looks at the block and at `OLD` earlier connections, so that it does not forget: a network that saw only
+the newest traffic would soon call everything an attack, or nothing. The earlier ones come from a memory of
+`KEPT` connections, half of it the latest, half a fair sample of everything before. Attacks and normal
+connections are drawn in equal numbers, however rare one of them is at the moment.
 
-**Only when it matters** (our rule). If the last `CALM` blocks held no mistake and no change between normal
-and attack, there is little to learn, and it takes a step on only 1 block in `REST`. This is the activity
-signal of our effort controller, for a learner that works in blocks: any sign of change means full effort.
+**Only when it matters** (our rule). After a mistake it learns from every block. Once it has been right
+`CALM` times as often in a row as it needed to learn what is normal, 1 block in `REST` is enough: after 500
+connections on the Live page, 2,000 on the recorded days. This is the idea of our effort controller, for a
+learner that works in blocks. Two is the shortest calm time that made no more mistakes on Tuesday and
+Wednesday than learning from every block. (The first version calmed down after 128 connections, but took every
+change between normal and attack for a sign that something happens. On those days it learned more, and worse.)
 
 **A lesson.** When a person answers a question, waiting for the next block would be too slow. It learns the
 group at once, half of every step from the group and half from what it knew before, until it has it right.
+Then it stays alert, as after a mistake.
 """
 from __future__ import annotations
 
@@ -30,7 +34,7 @@ import numpy as np
 
 WIDTHS = (256, 128)
 BLOCK, OLD, KEPT = 32, 96, 5_000
-CALM, REST = 4, 20
+CALM, REST = 2, 20
 RATE = 1e-3               # the size of a learning step (chosen on Tuesday and Wednesday, reports/deep/chosen.json)
 FIRST_STEPS = 40          # steps on the learning connections, before anything is judged
 LESSON_STEPS, LESSON_SIDE = 200, 64  # at most this many steps per lesson, with this many connections of each side
@@ -127,17 +131,20 @@ class NetworkLearner:
         self.net, self.memory, self._rng = Network(inputs, rng), Memory(inputs, rng), rng
         self.first = first       # this many connections are learned before anything is judged
         self.learned = 0
-        self.level = FULL
+        self.right = 0           # connections in a row that it judged right
         self._average, self._spread = np.zeros(inputs, dtype=np.float32), np.ones(inputs, dtype=np.float32)
         self._first: list[np.ndarray] = []
         self._block: list[tuple[np.ndarray, bool]] = []
-        self._matters, self._last = False, None
-        self._quiet = self._blocks = 0
+        self._blocks = 0
 
     @staticmethod
     def keep(x: dict, log: np.ndarray) -> np.ndarray:
         """The form in which this model wants a connection."""
         return log.astype(np.float32)
+
+    @property
+    def level(self) -> str:
+        return FULL if self.right < CALM * self.first else LOW
 
     def _against_usual(self, x: np.ndarray) -> np.ndarray:
         return np.clip((x - self._average) / self._spread, -WIDEST, WIDEST)
@@ -155,8 +162,7 @@ class NetworkLearner:
             if self.learned == self.first:
                 self._end_of_learning_time()
             return said
-        self._matters |= said != attack or (self._last is not None and attack != self._last)
-        self._last = attack
+        self.right = self.right + 1 if said == attack else 0
         self._block.append((x, attack))
         if len(self._block) == BLOCK:
             self._end_of_block()
@@ -171,13 +177,10 @@ class NetworkLearner:
 
     def _end_of_block(self) -> None:
         self._blocks += 1
-        self._quiet = 0 if self._matters else self._quiet + 1
-        if self._quiet < CALM or self._blocks % REST == 0:
+        if self.level == FULL or self._blocks % REST == 0:
             x, attack = self.memory.draw_both(OLD)
             self._step(np.concatenate([[r for r, _ in self._block], x]), np.concatenate([[a for _, a in self._block], attack]))
-        self.level = FULL if self._quiet < CALM else LOW
         self._block.clear()
-        self._matters = False
 
     def _step(self, x: np.ndarray, attack: np.ndarray) -> None:
         self.net.step(self._against_usual(x), attack)
@@ -187,7 +190,7 @@ class NetworkLearner:
         for x in rows:
             self.memory.add(x, attack)
         self.learned += len(rows)
-        self._last, self._quiet, self.level = None, 0, FULL
+        self.right = 0
         group = np.stack(rows)
         for step in range(LESSON_STEPS):
             x, a = self.memory.draw(LESSON_SIDE, not attack)

@@ -169,21 +169,21 @@ def test_the_installed_network_knows_a_2017_port_scan():
 # ---------------------------------------------------------------- the score
 def test_the_score_counts_every_connection_once():
     d, s, asked = LiveDetector(), Score(0), None
-    s.event("scan", 50_000_000)
-    pairs = judge_all(story(0, visits=580, scan_from=500), d, answers=lambda k: True)
+    s.event("scan", 140_000_000)
+    pairs = judge_all(story(0, visits=1_500, scan_from=1_400), d, answers=lambda k: True)  # quiet for so long that it works little
     for k, (c, v) in enumerate(pairs):
         s.add(c, v, k % 2 == 0, 1_000, learning=k < d.learn_first)
         asked = asked or (v.says == ASKING and v)
-    s.event_over(55_000_000)
-    snap = s.snapshot(61_000_000)
+    s.event_over(145_000_000)
+    snap = s.snapshot(151_000_000)
     t, event = snap["totals"], snap["events"][0]
     assert t["attacks"] == 120 == t["ours_caught"] + t["ours_missed"] + t["ours_asking"] == t["once_caught"] + t["once_missed"]
-    assert t["normal"] == 580 - 250 and t["ours_false"] == 0 and t["once_false"] > 0
+    assert t["normal"] == 1_500 - 250 and t["ours_false"] == 0 and t["once_false"] > 0
     assert event["seen"] == 120 == sum(event["ours"].values()) and event["question"] == 0 and 0 < event["asked_after"] < 2
     lanes = snap["lanes"]
-    assert t["effort_low"] + t["effort_medium"] + t["effort_full"] == 120 + 330  # every judged connection has its effort
+    assert t["effort_low"] + t["effort_medium"] + t["effort_full"] == 120 + 1_250  # every judged connection has its effort
     assert t["effort_low"] > 0 and t["effort_full"] > 0
-    assert sum(lanes["learning"]) == 250 and sum(lanes["ours_caught"]) == t["ours_caught"] and len(lanes["normal"]) == 62
+    assert sum(lanes["learning"]) == 250 and sum(lanes["ours_caught"]) == t["ours_caught"] and len(lanes["normal"]) == 152
     assert snap["feed"][0]["t"] >= snap["feed"][-1]["t"] and len(snap["feed"]) == 12
 
 
