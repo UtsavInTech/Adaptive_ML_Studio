@@ -1,8 +1,7 @@
 # How to explain and present this project
 
-Read part 1 until you can say it without looking. Part 2 is the presentation, about twelve minutes.
-Part 3 is the questions you should expect. The app follows the same order: Home, Live, Results, How it
-works.
+Read part 1 until you can say it without looking. Part 2 is the presentation, about twelve minutes. Part 3 is
+the questions you should expect. The app follows the same order: Home, How it works, Results, Live demo.
 
 ---
 
@@ -10,65 +9,57 @@ works.
 
 ### In one sentence
 
-> We built a cyber-attack detector that keeps learning. It works hard only when something changes, and
-> when it meets something it has never seen, it asks a person, once.
+> We built a machine-learning system that keeps up with concept drift, and decides for itself when learning is
+> worth the computing time, so that it fits a small device.
 
 ### In thirty seconds
 
-> Attacks change. A detector that learned once misses the new ones, even a deep network that studied 2.1
-> million connections. A detector that learns from every connection keeps up, but needs more computing
-> time than a small device has. Ours does little work while the traffic is normal and full work when
-> something changes. And it is not only a study: it runs live. It reads the real traffic of this laptop,
-> notices an attack it has never seen, asks me one question, and catches that attack from then on.
+> A model is trained once, but real data keeps changing. This is called concept drift, and it makes the model
+> wrong. If the model learns all the time, it stays right, but it needs more computing time than a small device
+> has. Our review paper proposed a framework for this, with five rules, but it was untested. We built it and
+> measured it. The rules keep up with drift, but they are too slow. So we designed our own controller. It does
+> little work while nothing changes, and full work when drift starts. It catches the same attacks with 45% less
+> computing time.
 
-### What happens on the Live page
+### What we did, in four steps
 
-1. **A small network runs inside the laptop:** a college website and twelve visitors. The visitors are
-   programs, but their connections are real ones, made by Windows itself.
-2. **The detector watches for less than a minute.** What it sees counts as normal.
-3. **You launch an attack.** The detector is not told.
-4. **It notices** that something resembles nothing it knows, and asks: is this an attack?
-5. **You answer.** It learns from the whole group at once and catches the rest.
-6. **You launch the same attack again**, from another computer. This time it asks nothing.
+1. **We reviewed the research.** Our review paper compares 20 studies. None of them reports what every step of
+   such a system costs. It was accepted at PAUL 2026.
+2. **We built the pipeline from the paper and tested its five rules** on recorded network traffic.
+3. **We measured the time of every step.** Nearly all of it goes into preparing the data and learning. Checking for
+   drift costs almost nothing.
+4. **We designed our own controller,** the part that decides how much work to do. We tested it on two days we had
+   not used while building it.
 
-### The detectors
-
-| Name | What it does | What happens |
-|---|---|---|
-| **Learn once** (light grey) | Learns, then never again. On the Live page it is a deep network trained on the graphics card | Good on attacks like the ones it learned, blind to others |
-| **Learn from everything** (dark grey) | Full effort on every connection | Keeps up, but too slow for a small device |
-| **Ours** (blue) | Full effort only when something changes; asks when it does not know | Keeps up, and fits |
-
-**Colours:** blue always means ours, and light blue means "ours has noticed and is asking". Red means an
-attack was missed, or time ran over the limit. Amber means a false alarm.
-
-**A tree or a network?** Ours is an idea about *when* to learn. It works with either:
-
-- In the recorded tests a small **decision tree** does the learning, because it suits a tiny device.
-- On the Live page a **neural network** does, because it makes fewer mistakes. It has the same size as the
-  one that learned once. So the two rows differ in one thing only: one of them has stopped learning.
-
-Take care with the word "network". Say "deep network" or "neural network" for the detector, and "college
-network" or "practice network" for the computers.
-
-### Numbers to remember
+### What we achieved: the numbers to remember
 
 | Number | What it is |
 |---|---|
-| **0%** | How much of our password guessing and our flood the deep network that learned once caught live, after 2.1 million recorded connections |
-| **100%, 95%, 99%** | What ours caught of the port scan, the password guessing and the flood, the second time they came |
-| **2 of 4,495** | Ordinary visits that ours called an attack. The one that learned once: 104 |
-| **3** | Questions it asked in a round of eight events |
-| **0% and 99%** | Thursday's recorded attacks, caught by a deep network that learned once, and by one of the same size that kept learning |
-| **98.6%, with 45% less computing time** | Two recorded days: the same attacks caught as with the rules from our own paper |
-| **82 µs against a limit of 100** | Its time per connection there. The rules needed 148. A µs is a millionth of a second |
+| **31% against 98.6%** | Attacks caught over two days with new attacks: by a model that learned once, and by ours |
+| **45% less computing time** | Ours against the five rules from our paper, with the same share of attacks caught |
+| **82 µs, the limit is 100** | Time per connection, learning included. The rules need 148. A µs is a millionth of a second |
+| **93% and 1%** | Share of the time that goes into preparing and learning, and into checking for drift |
+| **909,633** | Connections in the test, from two days we had kept aside |
 
-### Where it comes from
+### Three ways to live with drift
 
-1. Our review paper proposed five rules for detectors on small devices, and said they were untested.
-2. We tested them on 2.1 million recorded connections. They caught the attacks but were too slow.
-3. So we designed our own controller, the part that decides how much work to do.
-4. Then we took it off the recording, to real traffic, where nobody tells it the right answer.
+| Name | What it does | What happens |
+|---|---|---|
+| **Learn once** (light grey) | Learns from earlier data, then never again | Fast, but wrong after a drift |
+| **Learn from everything** (dark grey) | Full effort on every piece of data | Keeps up, but too slow for a small device |
+| **Ours** (blue) | Full effort only when something changes | Keeps up, and fits |
+
+The **rules from our review paper** are the fourth. They learn from everything too, and react to drift on top.
+
+**Colours:** blue always means ours. Red means an attack was missed, or time ran over the limit. Amber means a
+false alarm.
+
+### Why network attacks?
+
+> They are our example of drift. When a new kind of attack starts, the old pattern no longer fits. And we know
+> exactly when each one started, so we can see whether a model keeps up.
+
+The topic is drift, latency and cost. If a question pulls you into cyber-security, come back with that sentence.
 
 ---
 
@@ -88,247 +79,265 @@ network" or "practice network" for the computers.
    ```
 
 3. Open <http://localhost:5173>. For a projector, choose **Display → Larger**.
-4. Go through the Live page once, alone, the evening before.
+4. Go through all four pages once, alone, the evening before.
 
-**The Windows box.** When you press "Start watching", Windows asks whether Python may make changes. Click
-**Yes**. If you see no box, look for a flashing shield in the taskbar.
+Home, How it works and Results need no server and no data. If the first terminal fails, they still work.
 
-**If anything fails:** the Live page has "Play a recorded session". It needs no permission and no server,
-and shows a real session, second by second.
+**With your slides:** they tell the same story (the paper, the rules R1 to R5, the total adaptation cost, the test on
+held-out days). Show the slides first, then the app from Home on. The slides say the rules ran 42 to 94% over the budget:
+that is the range over both device sizes and both days. The app shows 48% for the small device, on average. Both are right.
 
-### Home (1 minute)
+### Home (3 minutes)
 
-Say the thirty-second version. Point at the picture:
+Say the thirty-second version. Then press **See drift happen**. It plays for 40 seconds:
 
-> Two neural networks of the same size judge the same real traffic from this laptop. Up means caught, red
-> means missed. The first studied 2.1 million connections and then stopped learning. Ours started from
-> nothing, a minute earlier.
-
-### Live (5 minutes)
-
-> **Known weakness, not repaired yet.** If one visitor happens to be very busy during the learning minute, the
-> detector takes password guessing for ordinary traffic. It then asks late and misses most of it, also the second
-> time (31% instead of 95%). This happened with 1 of 19 learning minutes we tried. In front of the panel, play the
-> recorded session, or start with the port scan.
-
-| Do | Say while it happens |
+| On the screen | Say |
 |---|---|
-| Press **Start watching**, click Yes | "Windows asks because our detector reads network traffic. Only one short file has that right. It keeps sizes, times and addresses, never the content." |
-| Wait (about 40 seconds) | "It is learning what normal looks like here. It knows nothing about this network yet." |
-| **Password guessing** | "I am now trying 300 passwords. Nobody tells the detector." |
-| The question appears. Read it aloud | "One computer, fifteen logins in a second or two. An ordinary visitor opens about five connections in ten seconds. Is it an attack?" Press **Y** |
-| The blue row fills | "One answer, and it catches the rest. The row above is the deep network that learned once. It is red all the way: every one of these looks like a normal login to it." |
-| **Request flood** | "A different attack. It recognises the behaviour and asks nothing." |
-| **Night backup** | "This one is harmless, but the detector cannot know that. It asks." Press **N** |
-| **Password guessing** again | "The same attack from another computer. Look at the address. No question this time." |
+| An attack they all know | "Three models judge the same recorded traffic. All three know this attack, a port scan, and catch it. From here on, the first one stops learning." |
+| Normal traffic | "Now nothing new happens. Look at the blue line at the bottom: ours drops to about 60 microseconds. The dark one keeps learning from everything and needs three times as much." |
+| **Concept drift: a new attack** | "Here is the drift. A new attack starts, at 15:56. The first model turns red: it misses more than half. Ours notices, the blue line jumps up, and it catches the attack." |
+| The end | "Ours caught as many attacks as the model that learns from everything, with 41% less computing time." |
 
-If somebody wants to try: open <http://127.0.0.10> on the laptop and click around. Those visits appear in
-the list as "you", about 15 seconds after the last click.
+Scroll down to the table: "Over two full days it is the same picture. Only ours has a full bar on the left and
+stays left of the dashed line on the right."
 
-If you press the wrong key, stay calm. The page says so and offers to change the answer. If you do nothing,
-the detector asks again by itself after a few seconds: "You said this was normal. Since then it came 300
-times." That is worth showing on purpose, with the port scan.
+### How it works (3 minutes)
 
-If there is time, point at the strip under our row:
+- **What drift does to a model.** "The same model, three attacks. The week's first port scan: it catches 0.6%.
+  A second one the next day: 99%, because it had seen one. A new attack: 0.2%. It is not a bad model. The data
+  changed."
+- **One pipeline, five steps.** "This is the pipeline from our review paper. We built it."
+- **The five rules.** "They are from our paper, too. They react when drift or a limit is noticed. In between, the
+  model still learns from everything, so they are 48% over the time limit."
+- **Our controller.** "So we decide for each connection how much work it gets. Low effort for two thirds of
+  them, full effort for only 16%."
 
-> This is its effort. Dark means it learns from everything. It does that after a mistake, or after my answer.
-> Once it has been right 500 times in a row, it relaxes, and the strip turns pale. That is our idea.
+### Results (3 minutes)
 
-### Results (3 to 4 minutes)
+- **The table.** "Two days that we never used while building. The rules and ours catch the same share of attacks.
+  Ours needs 82 microseconds, the rules 148, and the limit is 100."
+- **Where the time goes.** "Our paper left this question open. 93% goes into preparing the data and learning.
+  Checking for drift takes about 1%. So noticing a change is cheap; reacting to everything is expensive."
+- **What our paper left open.** Go through the table line by line. It is the summary of the whole project. Read the
+  last line aloud, too: energy and a real small device are still open.
+- **Fast and slow drift.** "The first version of our pipeline was also tested with gradual drift, on electricity prices. Drift costs a
+  model that learned once 11 to 25 points. It cost ours 2 to 5."
+- If there is time: "The idea is not tied to our small tree. In a deep network it saves 40% of the time, with as few
+  mistakes."
 
-- **The recorded days.** "Four approaches, same traffic, on two days we never used while building it. Only
-  ours has a full bar on the left and stays left of the dashed line on the right." (The link below the table
-  replays one afternoon of it, if somebody wants to see more.)
-- **Without any right answers.** "On that lab network, too, we let it run with nobody telling it the
-  truth, only a person answering about 12 questions an hour. On Friday it caught 99%. On Thursday only
-  54%, because one answer misled it. Since then it asks again when something it was told is normal
-  suddenly becomes much more."
-- **Why not simply a bigger model.** "We tried, on a graphics card. Trained once, the best ones caught
-  nothing on Thursday and 99% on Friday. You cannot know which day you will get. A deep network of the same size
-  that *keeps* learning catches 99% on both days. With our idea it learns from a third of the traffic, in 40%
-  less time, with as few mistakes. That is the one you just saw live."
+### Live demo (2 minutes)
 
-### How it works (1 minute)
+> So far, everything was recorded. This is the same idea live, on this laptop's own network traffic. Here nobody
+> tells it the right answer. When it meets something new, it asks a person, once.
 
-> It has three levels of effort. It goes up when its guesses start failing or the traffic changes. Live,
-> it also looks at how busy each sender is, because one wrong password looks like one normal login.
+Two ways to show it:
+
+- **The safe way:** press **Play a recorded session**, choose **2×**, and talk over it. It needs no permission.
+- **Live:** press **Start watching** and click **Yes** in the Windows box. If you see no box, look for a flashing
+  shield in the taskbar. It learns for about 40 seconds. Then press **Port scan**, and answer its question with
+  **Y**. Press **Port scan** again: "The same attack from another computer. This time it asks nothing."
+
+Point at the strip under our row: "This is its effort. Dark after something new, pale once it has been right for a
+while. That is the whole idea of the project."
 
 ### Close
 
-> We took an untested idea from our own review paper, tested it, found where it fails, and built
-> something that works on real traffic. We have shown its limits as openly as its results.
+> We took an untested framework from our own review paper, built it, found where it is too slow, and designed a
+> controller that keeps up with drift in 45% less time. We have shown its limits as openly as its results.
 
 ---
 
 ## Part 3. Questions to expect
 
-### About the live detector
-
-**Is this real or a simulation?**
-The traffic is real: real connections, made by Windows' own network code, read from the packet feed. The
-people are imitated: programs play the visitors, and we wrote the attacks. It all stays inside the laptop.
-
-**Does it just remember the attacker's address?**
-No. Addresses are never an input. Every practice attack comes from a new address, and a test in the project
-proves that changing the address changes nothing.
-
-**What does it look at?**
-83 measurements of each connection, such as how long it lasted and how much was sent, the same 83 as in the
-dataset. And three about the sender: how many connections it made in ten seconds, to how many ports, and how
-many were refused.
-
-**Why are the first few connections missed?**
-The first 10 to 25 look like an ordinary visitor. Only when more come can anybody tell.
-
-**What if the person answers wrongly?**
-Then it is wrong too. Two things help. If something it was told is normal comes 20 times as often, it asks
-again by itself. And the answer can be changed at any time: it learns again from the same connections, and no
-trace of the mistake is left.
-
-**Did that ever go wrong?**
-Yes, in our own test. On the recorded Thursday one "normal" about fifteen odd connections waved a whole port
-scan through, and it caught only 54%. That is why it now asks again. With that rule it catches 91%, but
-Thursday gave us the idea, so we do not count it as a fair test.
-
-**What if an attack happens while it is learning?**
-It would take it for normal. That is why it is started at a quiet moment. Every detector that learns what is
-normal has this weakness.
-
-**What about slow attacks?**
-One password every few seconds looks like a normal visitor. It would miss that.
-
-**Can it watch the college network?**
-It has not. It has watched only the network inside this laptop. Watching other people's traffic also needs
-their permission.
-
-**Is reading traffic not dangerous?**
-It keeps only addresses, sizes, times and flags, and only of the practice network. The content is dropped in
-the first step.
-
-### About deep learning
-
-**Why not use deep learning?**
-We do. Both detectors on the Live page are deep networks of the same size: two hidden layers, 55,000 weights.
-One studied 2.1 million connections and stopped. Ours starts from nothing and keeps learning.
-
-**Is that really deep, with two layers?**
-It is a small one, but yes: more than one hidden layer. We also tried three layers with up to 512 units, and a
-network with a memory for what came before. Learned once, they missed Wednesday's new attacks just the same.
-
-**Does learning once never work?**
-It works when the next attack resembles an earlier one. We trained such a network on all earlier days of the
-recorded week, on an RTX 5050. It caught 0% of Thursday's attacks and 99% of Friday's.
-
-**Is ours a tree or a network?**
-What we designed decides *when* to learn, and it works with both. We first built it around a small tree, for a
-tiny device, and tested it against the rules of our paper. Then we put it into a neural network, because that makes
-fewer mistakes: 745 a day against 2,005 on the recorded days, both told the right answers.
-
-**What does your idea bring to the deep network?**
-After a mistake it learns from everything, until it has been right 2,000 times in a row. Then 1 block of
-connections in 20 is enough. (On the Live page it is 500 times. The rule is twice as many as it learned at the
-start.) On the two test days it learned from about a third of the traffic and needed
-18 µs per connection instead of 30. It made 745 mistakes a day, against 734 when it learns from everything.
-
-**Is the deep network really better than the tree on the Live page?**
-By itself, clearly: it called 10 of 13,485 ordinary visits attacks, the tree 249. With the person's answers the
-two are close, because most connections are recognised from the answers. The deep network is also about four times faster.
-
-**Does it need a graphics card?**
-No. The card trained the one that learned once. Ours learns on one core of the processor while it watches.
-
-### About the idea
-
-**What is new here?**
-Four things. The first test of our paper's five rules. A measurement of which step costs the most, which our
-paper had left open. A controller that decides how hard to work on each connection. And a detector that
-starts on a network it does not know and learns from a few answers. The learning methods themselves are
-standard; we did not invent them.
-
-**Has nobody done this before?**
-The closest work we found (RCCDA, 2025) decides only whether to update a model. Ours controls every step,
-reacts to change, and keeps hard limits. Asking a person about chosen cases is known as active learning. We
-found no work that combines these, but we cannot be certain.
+### About concept drift
 
 **What is concept drift?**
-The technical name for the traffic changing, so that what the model learned no longer fits.
+The data changes, so the pattern the model learned no longer fits.
 
-**How does it know that something changed?**
-In the recorded tests: its own mistakes rise, or the traffic starts switching between normal and attack. A
-standard alarm called ADWIN watches the mistakes. On the Live page it is simpler: one mistake, or one answer from
-the person.
+**Is that the same as data drift?**
+Not quite. Data drift means the inputs change. Concept drift means the link between the inputs and the right answer
+changes, so the model becomes wrong. We watch the model's mistakes, so we react to the second.
 
-### About the recorded test
+**What kinds of drift are there?**
+Sudden, gradual, incremental (a slow shift), and recurring, where an old pattern comes back. In the network traffic they are
+mostly sudden, a new attack starts, and recurring, like Friday's port scan after Thursday's.
 
-**Is the recorded traffic real?**
-It was recorded on a research lab's network (CIC-IDS2017, corrected version). The attacks were real tools.
-The normal traffic came from programs that imitate office users.
+**Did you test gradual drift?**
+Yes, with the first adaptive version of our pipeline. We added sudden, gradual and incremental drift to real electricity data.
+After the gradual one, the model that learned once was right 47% of the time instead of 58% without the drift. Ours was right
+83% instead of 85%. (Results page, "Fast and slow drift".) The controller we have today has been tested on network traffic only.
+
+**How do you detect it?**
+By three signs: the model's own recent mistakes, a standard drift alarm called ADWIN that watches those mistakes, and
+how often the data switches between normal and attack.
+
+**Why not simply train the model again every night?**
+A change at noon would go unnoticed until night. In the recorded afternoon ours missed 48 of the 17,375 connections of
+the new attack.
+
+### About latency and cost
+
+**What do you count as latency?**
+The computing time for one connection, from its arrival until the model has learned from it. Our review found that
+studies rarely report the time for learning. We always include it.
+
+**Where does ours save time?**
+In the two expensive steps. Preparing falls from 67 to 30 µs, learning from 85 to 35 (Wednesday, against learning from
+everything).
+
+**Is it always inside the limit?**
+On average over a day, on the small device: yes. Not in every moment. In the afternoon on the Home page it needs 58 µs
+while nothing happens and 149 when the drift comes. On the very small device, Friday was 14% over.
+
+**Where do the 100 µs come from?**
+It is our assumption: a small device that sees 5,000 connections a second and may use half of its processor for this.
+
+**And memory?**
+All approaches need about the same, some 145 MB for the whole Python program. We did not improve that.
+
+**And energy?**
+Not measured. Our paper lists it as open, and it still is.
+
+**The pages show different times. Why?**
+They were measured on different computers. The main results come from an Apple M1 laptop. On this Windows laptop ours
+needed 44% less time than the rules, against 45% there. Compare the models with each other, not the microseconds.
+
+### About the rules and our controller
+
+**What are the five rules?**
+R1: adapt when there is drift. R2: adapt in a lighter way when time or memory is short. R3: use fewer measurements when
+it takes too long. R4: learn harder when accuracy falls. R5: make the model smaller when memory runs full.
+
+**Why were they too slow?**
+They only react. In between, the model still learns from every connection, and that is where the time goes.
+
+**What does your controller do differently?**
+It decides for every connection how much work it gets: low, medium or full. A price on computing time keeps it inside
+the limit. When it has spent too much, the price rises, and only connections that need effort get it.
+
+**What is new here?**
+Three things. The first test of our paper's five rules. A measurement of what every step costs. And a controller that
+reacts to drift and to limited time together. The learning methods themselves are standard; we did not invent them.
+
+**Has nobody done this before?**
+The closest work we found (RCCDA, 2025) decides only whether to update a model. Ours controls every step, reacts to
+drift, and keeps hard limits. We found no work that combines these, but we cannot be certain.
+
+**Does it always make fewer mistakes than the rules?**
+No. On the small device they are about equal. On the very small device ours makes about 31% fewer. On every full day
+we tested, it needed less time.
+
+### About the test
+
+**What data is it?**
+A week of traffic from a research lab's network (CIC-IDS2017, corrected version), 2.1 million connections. The attacks
+were real tools. The normal traffic came from programs that imitate office users.
 
 **Did you test on the data you tuned on?**
 No. We designed the controller on Tuesday and Wednesday and ran it unchanged on Thursday and Friday.
 
 **Why do you not give the accuracy?**
-Because it is misleading here. Attacks come in long bursts, so repeating the last answer is right 98.7% of
-the time. We count mistakes: repeating makes 5,646 a day, ours 2,005.
+Because it is misleading here. Attacks come in long bursts, so repeating the last answer is right 98.7% of the time. We
+count mistakes: repeating makes 5,646 a day, ours 2,005.
 
-**Does it always make fewer mistakes than the rules?**
-No. On the small device they are about equal. On the very small device ours makes about 31% fewer. On every
-full day we tested, it needed less time.
+**Does the model get the right answer in real life?**
+Usually not, or late. In our tests it is told after each guess. When the answers come an hour late, learning from
+everything catches only 14% of Thursday's attacks and none of Friday's. The live demo tries another way: it asks a person.
 
-**The pages show different times. Why?**
-They were measured on different computers. The main results come from an Apple M1 laptop. On this Windows
-laptop ours needed 44% less time than the rules, against 45% there. Compare the detectors with each other,
-not the microseconds.
+**Would it work on other data?**
+The pipeline's first version did, on electricity prices and room occupancy. For today's controller we expect it, but have
+not shown it. Our main results come from one recorded network.
+
+### About the deep network
+
+**Why not use deep learning?**
+We tried. A bigger model does not solve drift: a deep network trained once on all earlier days caught 0% of Thursday's
+attacks and 99% of Friday's, because Friday's resembled earlier ones. One of the same size that keeps learning
+catches 99% on both days.
+
+**Does your idea work in a deep network?**
+Yes. After a mistake it learns from everything, until it has been right 2,000 times in a row. Then 1 block of
+connections in 20 is enough. It learned from about a third of the traffic, needed 18 µs per connection instead of 30,
+and made 745 mistakes a day against 734.
+
+**So why is your main result with a small tree?**
+We designed the controller around the tree, for a tiny device, and compared it with the rules there. The deep network
+came later and makes fewer mistakes: 745 a day against 2,005. It is the one in the live demo.
+
+**Is that really deep, with two layers?**
+It is a small one, but yes: more than one hidden layer. We also tried three layers with up to 512 units. Learned once,
+they missed Wednesday's new attacks just the same.
+
+### About the live demo
+
+**Is this real or a simulation?**
+The traffic is real: real connections, made by Windows' own network code. The people are imitated: programs play the
+visitors, and we wrote the attacks. It all stays inside the laptop.
+
+**Does it just remember the attacker's address?**
+No. Addresses are never an input. Every practice attack comes from a new address.
+
+**Why are the first few connections missed?**
+They look like an ordinary visitor. Only when more come can anybody tell.
+
+**What if the person answers wrongly?**
+Then it is wrong too. If something it was told is normal comes 20 times as often, it asks again by itself. And the answer
+can be changed at any time.
+
+**Did that ever go wrong?**
+Yes. On the recorded Thursday one "normal" about fifteen odd connections waved a whole port scan through, and it caught
+only 54%. That is why it now asks again.
+
+And one evening a very busy visitor hid the password guessing while it was learning: it caught only 31% of it the second
+time. We found the cause, a count that stopped too early, and repaired it. With 18 different learning times it now
+catches 93% on average and 90% at worst.
+
+**Can it watch the college network?**
+It has not. That would also need the permission of the people whose traffic it is.
 
 ### About the limits
 
 **Did you run it on a small device?**
-No. We assumed a limit (5,000 connections a second, half of the processor) and imposed it in software. A kit
-for a Raspberry Pi is ready but has not been used on one. Energy was not measured.
+No. We assumed a limit and imposed it in software on a laptop. A kit for a Raspberry Pi is ready but has not been used.
 
 **What does it miss?**
-Slow attacks, and very rare ones: kinds with fewer than about 100 connections in the recorded week.
-
-**Is this ready for a company?**
-No. It has seen one recorded lab network and one practice network.
+Very rare attacks, kinds with fewer than about 100 connections in the recorded week, and very slow ones.
 
 ### About the work
 
-**What did each of you do?** Prepare this together: names, and one sentence each.
+**What did each of you do?** Your slide "Team Members & Responsibilities" has one line per person. Everybody should be able to
+say their own, and explain it.
 
 **What did you try that failed?**
-Plenty, and we wrote it down (`research_testbed/research/live_detector.md`). For example, after learning an
-attack it forgot what normal looked like and called 37% of ordinary visits attacks. Now it practises old
-ordinary connections in between.
+Plenty, and we wrote it down. One example: rule R3 says to use fewer measurements when it takes too long. At first it
+cut 56 measurements down to 4 before it had seen a single attack, and the model never recovered.
 
 **What would you do next?**
-Watch a real network with its owner's permission, let real people answer the questions, and run it on a
-Raspberry Pi.
+Run it on a Raspberry Pi and measure the energy, then try other kinds of data, with slower drift.
 
 ---
 
 ## What not to say
 
-- Not "deep learning does not work". Ours is a deep network. Say "learning once works only when the next attack
-  resembles an earlier one".
-- Not "the network is much better than the tree" about the Live page. Say "by itself it is; with the answers
-  they are close".
-- Not "it caught 99% without any right answers" alone. Say Friday's 99% and Thursday's 54% together.
-- Not "it detects every new attack". Say "it noticed the three we launched, and asked".
-- Not "tested on a real network". Say "real traffic of a practice network inside the laptop".
-- Not "a new machine-learning algorithm". Say "a rule for when a standard learner learns, and when it asks".
+- Not "we built a cyber-attack detector". Say "we built a system that keeps up with concept drift. Network attacks are our
+  example".
+- Not "a new machine-learning algorithm". Say "a controller that decides when and how much a standard model learns".
 - Not "tested on edge devices". Say "with a small device's limit, imitated on a laptop".
+- Not "always inside the limit". Say "on average over a day, on the small device".
+- Not "deep learning does not work". Say "a bigger model does not solve drift; it has to keep learning".
+- Not "tested on a real network" about the live demo. Say "real traffic of a practice network inside the laptop".
 
 ## Where each number comes from
 
 | Number | File |
 |---|---|
-| Live: 100%, 95%, 99%, 2 of 4,495, 3 questions; tree against network | `research_testbed/reports/live/` |
-| No right answers, lab network: 54%, 99% | `research_testbed/reports/live/` |
-| 0% and 99% on Thursday, 745 and 734 mistakes, the random forest | `research_testbed/reports/deep/` |
-| 98.6%, 82 µs, 148 µs, 45% | `research_testbed/reports/heldout/` |
-| 98.7% (copying) | `research_testbed/reports/phase2/` |
+| 31%, 98.6%, 82 µs, 148 µs, 45% | `research_testbed/reports/heldout/` and `learn_once/` |
+| 0.6%, 99%, 0.2% for one frozen model | `research_testbed/reports/learn_once/` |
+| 93%, 1%, 67 to 30 µs, 85 to 35 µs | `research_testbed/reports/effort/` |
 | 44% on a second computer | `research_testbed/reports/second_computer/` |
-| What was tried and failed | `research_testbed/research/live_detector.md`, `late_labels.md` |
-| The recorded live session | `frontend/src/watch/recorded.json`, made by `research_testbed/scripts/export_live.py` |
-| The Replay page's counts | `frontend/src/demo/friday.json`, made by `research_testbed/scripts/export_demo.py` |
+| Fast and slow drift on electricity data | `docs/real_data_drift_results.md` |
+| 98.7% (repeating the last answer) | `research_testbed/reports/phase2/` |
+| The afternoon on Home: 58, 149 µs, 41%, 48 of 17,375 | `frontend/src/demo/friday.json`, made by `research_testbed/scripts/export_demo.py` |
+| Deep network: 0%, 99%, 745, 734, 18 and 30 µs | `research_testbed/reports/deep/` |
+| Live demo | `research_testbed/reports/live/` |
+| What was tried and failed | `research_testbed/research/findings_from_results.md`, `live_detector.md`, `late_labels.md` |

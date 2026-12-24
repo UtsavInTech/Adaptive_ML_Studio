@@ -8,7 +8,7 @@ import ComparisonTable from "../components/ComparisonTable";
 import Meter from "../components/Meter";
 import NextLink from "../components/NextLink";
 import { APPROACHES, type Approach } from "../lib/names";
-import { REPORTS, bigger, networkCost, networkDay, networkLearns, onceCaught, stepTimes, type Step, type StepTimes } from "../lib/reports";
+import { REPORTS, bigger, networkCost, networkDay, driftKinds, networkLearns, onceCaught, stepTimes, type AfterDrift, type Step, type StepTimes } from "../lib/reports";
 import { comparison, lessTime, limitWords, num, percent, whole, type Comparison, type Row } from "../lib/results";
 import { href } from "../lib/router";
 
@@ -92,6 +92,45 @@ function PaperAnswers({ small, second }: { small: Comparison; second?: Compariso
       <p className="source">
         The paper: Shikha, Kumar, Bansal and Kumari, “Adaptive Machine Learning Pipelines for Evolving Data Streams: A Comprehensive Review”, accepted at PAUL 2026.
         Sources: <a href={report("heldout")}>held-out</a>, <a href={report("effort")}>effort</a> and <a href={report("second_computer")}>second computer</a> reports.
+      </p>
+    </section>
+  );
+}
+
+const KINDS: Record<string, string> = {
+  Sudden: "All at once, like a new attack",
+  Gradual: "Old and new are mixed for a while",
+  Incremental: "A little further with every row",
+};
+
+/** Fast and slow drift, on data that has nothing to do with networks. The report has a recurring drift as well, but only
+ *  its first change was scored, and that is the sudden one again. */
+function OtherDrifts() {
+  const kinds = driftKinds().filter((k) => k.kind in KINDS);
+  if (kinds.length !== 3) return null;
+  const cell = (a: AfterDrift) => <><b>{percent(a.withDrift, 0)}</b> instead of {percent(a.without, 0)}</>;
+  return (
+    <section>
+      <h2>Fast and slow drift, on other data</h2>
+      <p className="intro">
+        Attacks start suddenly. Drift can also come slowly. We added three kinds to real electricity data and compared the first version of our pipeline
+        with a model that learned once. The table shows the share of right answers after each drift, and in the same rows without it.
+      </p>
+      <table className="late three kinds">
+        <thead><tr><th scope="col">Drift</th><th scope="col">Learned once</th><th scope="col">First version of our pipeline</th></tr></thead>
+        <tbody>
+          {kinds.map((k) => (
+            <tr key={k.kind}>
+              <th scope="row">{k.kind}<small>{KINDS[k.kind]}</small></th>
+              <td data-label="Learned once">{cell(k.once)}</td>
+              <td data-label="First version of our pipeline">{cell(k.first)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="source">
+        45,312 rows of electricity prices, measured on 13 October 2026, before we designed the controller above. The controller has not been run on this
+        data. Source: docs/real_data_drift_results.md in the project.
       </p>
     </section>
   );
@@ -267,13 +306,14 @@ export default function Results() {
         </div>
       </section>
 
+      <OtherDrifts />
       <DeepNetwork />
 
       <section>
         <h2>What these results do not show</h2>
         <ul className="limits-list">
           <li><strong>No real device.</strong> The time limit is our assumption, imposed in software on a laptop. Energy use was not measured.</li>
-          <li><strong>One recorded network.</strong> The week was recorded in a research lab in 2017, with real attack tools and programs that imitate office users. Other kinds of data may drift in other ways.</li>
+          <li><strong>One recorded network.</strong> The week was recorded in a research lab in 2017, with real attack tools and programs that imitate office users. Today’s controller has not been tested on other data.</li>
           <li><strong>The right answer comes at once.</strong> In these tests the model is told after each guess whether it was right. The <a href={href({ page: "watch" })}>live demo</a> shows what happens when nobody does.</li>
           <li><strong>Not a new learning algorithm.</strong> Decision trees, neural networks and the drift alarm are standard methods. What is ours decides when and how much they learn.</li>
           <li><strong>Not the most accurate model there is.</strong> The deep network makes fewer mistakes than our small tree. So does a forest of trees that keeps learning, at six times the computing time or more.</li>

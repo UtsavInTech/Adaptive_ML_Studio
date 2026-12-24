@@ -39,8 +39,8 @@ export default function DriftFigure({ asked }: { asked: number }) {
   const now = !touched ? FIRST : over ? verdict(demo, demo.tracks) : story(demo, demo.tracks, Math.max(1, Math.floor(shown)));
   return (
     <figure className="stage-figure drift-figure" ref={figure}>
-      <figcaption aria-live="polite">
-        <h2>{now.title}</h2>
+      <figcaption>
+        <h2 aria-live="polite">{now.title}</h2>
         <p>{now.text}</p>
       </figcaption>
       <div className="stage-box"><Stage demo={demo} tracks={demo.tracks} shown={shown} full /></div>
