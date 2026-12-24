@@ -145,7 +145,7 @@ function Before() {
       </ol>
       <p className="reading">
         Beside it runs a detector that learned once: a deep network trained on this laptop’s graphics card with all 2.1 million
-        connections of a 2017 recording. It gets the same traffic, and never learns again.
+        connections of a 2017 recording. It gets the same traffic, and never learns again. Ours is a network of the same size that starts from nothing.
       </p>
       <p className="small">
         Windows asks for permission because the detector reads network traffic. The part with that right is one short file, and it keeps

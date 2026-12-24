@@ -42,8 +42,8 @@ export default function Home() {
         <figcaption>
           <h2>On our laptop: the same real traffic, two detectors</h2>
           <p>
-            The first is a deep network that studied 2.1 million recorded connections and then stopped learning. It missed {share(missed, guess.seen + flood.seen)} of
-            the password guessing and the flood. Ours had watched this network for less than a minute, and asked a person when it was unsure.
+            Both are deep networks of the same size. The first studied 2.1 million recorded connections and then stopped learning. It
+            missed {share(missed, guess.seen + flood.seen)} of the password guessing and the flood. Ours had watched this laptop for less than a minute, and asked a person when it was unsure.
           </p>
         </figcaption>
         <div className="stage-box"><Lanes state={PICTURE} /></div>
@@ -68,7 +68,7 @@ export default function Home() {
             <li><strong>We started from our own review paper.</strong> It proposed five rules for detectors that must adapt on small devices, and said they were still untested.</li>
             <li><strong>We tested the rules</strong> on 2.1 million recorded connections. They caught {percent(small.sides.joint.caught)} of the attacks, but needed {limitWords(small.sides.joint.us!, small.limitUs).replace(" over the limit", "")} more time than the device allows.</li>
             <li><strong>We designed our own controller.</strong> It caught {percent(small.sides.effort.caught)} with {lessTime(small.sides.effort.us!, small.sides.joint.us!)} computing time than the rules.</li>
-            <li><strong>We took it off the recording.</strong> It now reads real network traffic on a laptop. Nobody gives it the right answers there, so it asks a person about what is new.</li>
+            <li><strong>We took it off the recording.</strong> It now reads real network traffic on a laptop, with a neural network that learns by the same idea. Nobody gives it the right answers there, so it asks a person about what is new.</li>
           </ol>
         </section>
       )}

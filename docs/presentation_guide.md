@@ -42,14 +42,21 @@ works.
 **Colours:** blue always means ours, and light blue means "ours has noticed and is asking". Red means an
 attack was missed, or time ran over the limit. Amber means a false alarm.
 
+**A tree or a network?** Ours is an idea about *when* to learn. It works with either:
+
+- In the recorded tests a small **decision tree** does the learning, because it suits a tiny device.
+- On the Live page a **neural network** does, because it makes fewer mistakes. It has the same size as the
+  one that learned once. So the two rows differ in one thing only: one of them has stopped learning.
+
 ### Numbers to remember
 
 | Number | What it is |
 |---|---|
-| **0%** | How much of our password guessing and our flood the deep network caught live, after 2.1 million recorded connections |
-| **100%, 92%, 97%** | What ours caught of the port scan, the password guessing and the flood, the second time they came |
-| **0 of 4,524** | Ordinary visits that ours called an attack. The deep network: 56 |
+| **0%** | How much of our password guessing and our flood the network that learned once caught live, after 2.1 million recorded connections |
+| **100%, 95%, 99%** | What ours caught of the port scan, the password guessing and the flood, the second time they came |
+| **2 of 4,495** | Ordinary visits that ours called an attack. The one that learned once: 104 |
 | **3** | Questions it asked in a round of eight events |
+| **0% and 99%** | Thursday's recorded attacks, caught by a network that learned once, and by one of the same size that kept learning |
 | **98.6%, with 45% less computing time** | Two recorded days: the same attacks caught as with the rules from our own paper |
 | **82 µs against a limit of 100** | Its time per connection there. The rules needed 148. A µs is a millionth of a second |
 
@@ -90,8 +97,9 @@ and shows a real session, second by second.
 
 Say the thirty-second version. Point at the picture:
 
-> Both rows judge the same real traffic from this laptop. Up means caught, red means missed. The first is
-> a deep network that studied 2.1 million connections and then stopped learning.
+> Two neural networks of the same size judge the same real traffic from this laptop. Up means caught, red
+> means missed. The first studied 2.1 million connections and then stopped learning. Ours started from
+> nothing, a minute earlier.
 
 ### Live (5 minutes)
 
@@ -101,7 +109,7 @@ Say the thirty-second version. Point at the picture:
 | Wait (about 40 seconds) | "It is learning what normal looks like here. It knows nothing about this network yet." |
 | **Password guessing** | "I am now trying 300 passwords. Nobody tells the detector." |
 | The question appears. Read it aloud | "One computer, fifteen logins in a second or two. An ordinary visitor opens about five connections in ten seconds. Is it an attack?" Press **Y** |
-| The blue row fills | "One answer, and it catches the rest. The grey row above is the deep network. It is red all the way: every one of these looks like a normal login to it." |
+| The blue row fills | "One answer, and it catches the rest. The row above is the network that learned once. It is red all the way: every one of these looks like a normal login to it." |
 | **Request flood** | "A different attack. It recognises the behaviour and asks nothing." |
 | **Night backup** | "This one is harmless, but the detector cannot know that. It asks." Press **N** |
 | **Password guessing** again | "The same attack from another computer. Look at the address. No question this time." |
@@ -115,8 +123,8 @@ times." That is worth showing on purpose, with the port scan.
 
 If there is time, point at the strip under our row:
 
-> This is its effort. Pale means little work, dark means full work. It works hard when something changes and
-> relaxes afterwards. That is the idea of our controller.
+> This is its effort. Dark means it learns from everything. It does that after a mistake, or after my answer.
+> Once it has been right 500 times in a row, it relaxes, and the strip turns pale. That is our idea.
 
 ### Results (3 to 4 minutes)
 
@@ -128,9 +136,9 @@ If there is time, point at the strip under our row:
   54%, because one answer misled it. Since then it asks again when something it was told is normal
   suddenly becomes much more."
 - **Why not simply a bigger model.** "We tried, on a graphics card. Trained once, the best ones caught
-  nothing on Thursday and 99% on Friday. You cannot know which day you will get. A deep network that
-  *keeps* learning makes fewer mistakes than our small tree. And with our idea it also becomes a third
-  cheaper. That is our next step."
+  nothing on Thursday and 99% on Friday. You cannot know which day you will get. A network of the same size
+  that *keeps* learning catches 99% on both days. With our idea it learns from a third of the traffic, in 40%
+  less time, with as few mistakes. That is the one you just saw live."
 
 ### How it works (1 minute)
 
@@ -192,18 +200,30 @@ the first step.
 ### About deep learning
 
 **Why not use deep learning?**
-We compared, on an RTX 5050. Trained once on all earlier days, a deep network caught 0% of Thursday's
-attacks and 99% of Friday's, because Friday's resembled earlier ones. What matters is to keep learning.
+We do. Both detectors on the Live page are deep networks of the same size: two hidden layers, 55,000 weights.
+One studied 2.1 million connections and stopped. Ours starts from nothing and keeps learning.
 
-**And a deep network that keeps learning?**
-It makes fewer mistakes than ours: about 917 a day against 2,005, both starting fresh each day. On one core
-of this laptop it needs about 71 µs per connection, learning included. Ours needs about 87.
+**Does learning once never work?**
+It works when the next attack resembles an earlier one. We trained such a network on all earlier days of the
+recorded week, on an RTX 5050. It caught 0% of Thursday's attacks and 99% of Friday's.
 
-**So yours is worse?**
-Our *learner* is simpler. What we designed is the decision *when* to learn, and that is not tied to a learner.
-With our idea the same deep network learns from only 34% of the traffic, needs about 48 µs instead of
-71, and makes about 1,111 mistakes a day. That is about half the mistakes of our tree, in about half the time.
-We found this at the end of the project. It is where we would go next.
+**Is ours a tree or a network?**
+What we designed decides *when* to learn, and it works with both. We first built it around a small tree, for a
+tiny device, and tested it against the rules of our paper. Then we put it into a network, because that makes
+fewer mistakes: 745 a day against 2,005 on the recorded days, both told the right answers.
+
+**What does your idea bring to the network?**
+After a mistake it learns from everything, until it has been right 2,000 times in a row. Then 1 block of
+connections in 20 is enough. (On the Live page it is 500 times. The rule is twice as many as it learned at the
+start.) On the two test days it learned from about a third of the traffic and needed
+18 µs per connection instead of 30. It made 745 mistakes a day, against 734 when it learns from everything.
+
+**Is the network really better on the Live page?**
+By itself, clearly: it called 10 of 13,485 ordinary visits attacks, the tree 249. With the person's answers the
+two are close, because most connections are recognised from the answers. The network is also about four times faster.
+
+**Does it need a graphics card?**
+No. The card trained the network that learned once. Ours learns on one core of the processor while it watches.
 
 ### About the idea
 
@@ -222,8 +242,9 @@ found no work that combines these, but we cannot be certain.
 The technical name for the traffic changing, so that what the model learned no longer fits.
 
 **How does it know that something changed?**
-Its own mistakes rise, or the traffic starts switching between normal and attack. A standard alarm called
-ADWIN watches the mistakes.
+In the recorded tests: its own mistakes rise, or the traffic starts switching between normal and attack. A
+standard alarm called ADWIN watches the mistakes. On the Live page it is simpler: one mistake, or one answer from
+the person.
 
 ### About the recorded test
 
@@ -269,28 +290,30 @@ attack it forgot what normal looked like and called 37% of ordinary visits attac
 ordinary connections in between.
 
 **What would you do next?**
-Put our controller on top of the deep network in the live detector, watch a real network with its owner's
-permission, and run it on a Raspberry Pi.
+Watch a real network with its owner's permission, let real people answer the questions, and run it on a
+Raspberry Pi.
 
 ---
 
 ## What not to say
 
-- Not "deep learning does not work". Say "learning once works only when the next attack resembles an earlier
-  one". A deep network that keeps learning is better than our small tree.
+- Not "deep learning does not work". Ours is a deep network. Say "learning once works only when the next attack
+  resembles an earlier one".
+- Not "the network is much better than the tree" about the Live page. Say "by itself it is; with the answers
+  they are close".
 - Not "it caught 99% without any right answers" alone. Say Friday's 99% and Thursday's 54% together.
 - Not "it detects every new attack". Say "it noticed the three we launched, and asked".
 - Not "tested on a real network". Say "real traffic of a practice network inside the laptop".
-- Not "a new machine-learning algorithm". Say "a controller for a standard learner".
+- Not "a new machine-learning algorithm". Say "a rule for when a standard learner learns, and when it asks".
 - Not "tested on edge devices". Say "with a small device's limit, imitated on a laptop".
 
 ## Where each number comes from
 
 | Number | File |
 |---|---|
-| Live: 100%, 92%, 97%, 0 of 4,524, 3 questions | `research_testbed/reports/live/` |
+| Live: 100%, 95%, 99%, 2 of 4,495, 3 questions; tree against network | `research_testbed/reports/live/` |
 | No right answers, lab network: 54%, 99% | `research_testbed/reports/live/` |
-| Deep networks and the random forest | `research_testbed/reports/deep/` |
+| 0% and 99% on Thursday, 745 and 734 mistakes, the random forest | `research_testbed/reports/deep/` |
 | 98.6%, 82 µs, 148 µs, 45% | `research_testbed/reports/heldout/` |
 | 98.7% (copying) | `research_testbed/reports/phase2/` |
 | 44% on a second computer | `research_testbed/reports/second_computer/` |

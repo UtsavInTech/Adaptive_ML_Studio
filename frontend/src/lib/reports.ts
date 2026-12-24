@@ -2,13 +2,14 @@
  *  No number on Home, Results or How it works is typed in, and none needs the server to be running. */
 
 import checks from "../../../research_testbed/reports/checks/tables/checks.csv?raw";
-import deepCost from "../../../research_testbed/reports/deep/tables/cost.csv?raw";
 import deep from "../../../research_testbed/reports/deep/tables/heldout.csv?raw";
+import network from "../../../research_testbed/reports/deep/tables/live_network.csv?raw";
+import networkTime from "../../../research_testbed/reports/deep/tables/live_network_time.csv?raw";
 import effort from "../../../research_testbed/reports/effort/tables/settings.csv?raw";
 import heldout from "../../../research_testbed/reports/heldout/tables/settings.csv?raw";
 import heldoutText from "../../../research_testbed/reports/heldout/report.md?raw";
 import lab from "../../../research_testbed/reports/live/tables/lab_heldout.csv?raw";
-import labAfter from "../../../research_testbed/reports/live/tables/lab_after.csv?raw";
+import labNow from "../../../research_testbed/reports/live/tables/lab_now.csv?raw";
 import live from "../../../research_testbed/reports/live/tables/live.csv?raw";
 import onceTypes from "../../../research_testbed/reports/learn_once/tables/attack_types.csv?raw";
 import once from "../../../research_testbed/reports/learn_once/tables/settings.csv?raw";
@@ -32,9 +33,11 @@ export const REPORTS = {
   checks: parseCsv(checks),
   live: parseCsv(live),
   lab: parseCsv(lab),
-  labAfter: parseCsv(labAfter),
+  /** Today's detector, as on the Live page. (The same file has the version with the tree.) */
+  labNow: parseCsv(labNow).filter((r) => r.model === "network"),
   deep: parseCsv(deep),
-  deepCost: parseCsv(deepCost),
+  network: parseCsv(network),
+  networkTime: parseCsv(networkTime),
 };
 
 /** One line of the live report: a detector, a kind of traffic, the first or second time it came. */
@@ -50,19 +53,19 @@ export function liveVisits(detector: string): { visits: number; wrong: number } 
 }
 
 export type Bigger = { caught: number; mistakes: number };
+const mean = (rows: Row[], key: string): number | null => (rows.length ? rows.reduce((sum, r) => sum + (num(r[key]) ?? 0), 0) / rows.length : null);
+const dayOf = (rows: Row[]): Bigger | null => (rows.length ? { caught: mean(rows, "caught_share")!, mistakes: mean(rows, "mistakes")! } : null);
 
 /** A larger model's mean over its runs on one day of the recorded week. */
-export function bigger(model: string, day: string): Bigger | null {
-  const rows = REPORTS.deep.filter((r) => r.model === model && r.day === day);
-  const mean = (key: string) => rows.reduce((sum, r) => sum + (num(r[key]) ?? 0), 0) / rows.length;
-  return rows.length ? { caught: mean("caught_share"), mistakes: mean("mistakes") } : null;
-}
+export const bigger = (model: string, day: string): Bigger | null => dayOf(REPORTS.deep.filter((r) => r.model === model && r.day === day));
 
+/** The Live page's network on a recorded day, told every answer: learning from everything, or by our rule. */
+export type Rule = "always" | "our rule";
+export const networkDay = (rule: Rule, day: string): Bigger | null => dayOf(REPORTS.network.filter((r) => r.rule === rule && r.day === day));
 /** Its time per connection on one core of our laptop's processor, µs. */
-export function biggerCost(model: string): number | null {
-  const rows = REPORTS.deepCost.filter((r) => r.model === model).map((r) => num(r.total_us) ?? 0);
-  return rows.length ? rows.reduce((a, b) => a + b, 0) / rows.length : null;
-}
+export const networkCost = (rule: Rule): number | null => mean(REPORTS.networkTime.filter((r) => r.rule === rule), "us_per_connection");
+/** The share of the traffic it learned from. */
+export const networkLearns = (rule: Rule, days: string[]): number | null => mean(REPORTS.network.filter((r) => r.rule === rule && days.includes(r.day)), "blocks_learned");
 
 /** Share of a day's attack connections the detector that learned once flagged: all of them, or one kind. */
 export function onceCaught(day: string, attack?: string): number | null {

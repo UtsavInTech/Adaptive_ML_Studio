@@ -23,7 +23,7 @@ const LIVE = [
   { title: "The first minute is normal", text: "Someone starts it at a quiet moment. From the first 250 connections it learns what ordinary traffic looks like on this network." },
   { title: "Something new gathers", text: "One odd connection is nothing. When 15 come together that resemble nothing it knows, it stops and looks." },
   { title: "It asks one question", text: "“One computer tried 15 doors in half a second, and all were refused. Is this an attack?” A person says yes or no." },
-  { title: "It learns from the answer", text: "It learns every connection of that kind, and practises ordinary ones in between so that it does not forget them. Next time it needs no help." },
+  { title: "It learns from the answer", text: "It learns every connection of that kind, and practises ordinary ones along with them so that it does not forget those. Next time it needs no help." },
 ];
 
 const WORDS = [
@@ -33,7 +33,8 @@ const WORDS = [
   { term: "Concept drift", text: "The traffic changes, so what the detector learned earlier no longer fits. A new kind of attack is one example." },
   { term: "False alarm", text: "Normal traffic called an attack by mistake." },
   { term: "Label", text: "The right answer for a connection: normal or attack." },
-  { term: "Hoeffding tree", text: "The detector itself: a decision tree that learns from one example at a time, without storing old ones. A standard method." },
+  { term: "Hoeffding tree", text: "The detector in the recorded tests: a decision tree that learns from one example at a time, without storing old ones. A standard method." },
+  { term: "Neural network", text: "The detector on the Live page: layers of simple sums with 55,000 adjustable weights. After a mistake the weights move a little. Also a standard method." },
   { term: "ADWIN", text: "An alarm that rings when the detector’s own mistakes start to rise. Also a standard method." },
   { term: "Held-out days", text: "Days kept aside while building, and used only for the final test." },
   { term: "Time limit, or budget", text: "How long the device may spend on one connection, on average." },
@@ -79,6 +80,11 @@ export default function How() {
             </tbody>
           </table>
         </div>
+        <p className="reading">
+          <strong>The idea is not tied to one kind of detector.</strong> The table is from the recorded tests, where a small decision tree learns. On the Live
+          page a neural network learns, and it does the same with two levels. After a mistake, or an answer from you, it learns from everything. Once it has
+          been right 500 times in a row, it calms down and learns from only 1 block of connections in 20.
+        </p>
       </section>
 
       <section>

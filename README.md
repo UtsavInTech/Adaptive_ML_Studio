@@ -15,9 +15,9 @@
 
 </div>
 
-![Two detectors judge the same real traffic of one laptop. The deep network that learned once turns red when the attacks change; ours stays blue after asking a person.](docs/assets/live.jpg)
+![Two detectors judge the same real traffic of one laptop. The network that learned once turns red when the attacks change; ours stays blue after asking a person, and its effort drops whenever nothing new happens.](docs/assets/live.jpg)
 
-*Real traffic on our laptop. Up: attacks caught. Down, red: attacks missed. Light blue: ours is asking a person. The first detector is a deep network that studied 2.1 million recorded connections and then stopped learning.*
+*Real traffic on our laptop, judged by two neural networks of the same size. The first studied 2.1 million recorded connections and then stopped learning. Ours started from nothing a minute earlier. Up: attacks caught. Down, red: attacks missed. Light blue: ours is asking a person. The strip at the bottom is its effort: dark after something new, pale once it has been right for a while.*
 
 ## The idea
 
@@ -29,7 +29,7 @@ A small device, such as a router, sees every connection that enters a network. I
 | **Learn from everything**, all the time | Catches them, but needs more computing time than the device has |
 | **Ours: learn when it matters** | Little work on normal traffic, full work when something changes. Catches them, and fits |
 
-It also runs live. It reads the real traffic of a laptop, learns in less than a minute what is normal there, and when something appears that resembles nothing it knows, it asks a person one question and learns from the answer.
+It also runs live, with a small neural network inside. It reads the real traffic of a laptop, learns in less than a minute what is normal there, and when something appears that resembles nothing it knows, it asks a person one question and learns from the answer.
 
 Our review paper proposed five rules for detectors that must adapt on small devices, and left them untested. We tested them on 2.1 million recorded connections. They caught the attacks but were too slow, so we designed a controller that decides, connection by connection, how hard to work.
 
@@ -37,20 +37,20 @@ Our review paper proposed five rules for detectors that must adapt on small devi
 
 ### Live, on a laptop
 
-Three rounds of real traffic in a practice network inside the laptop, a million packets. Every round starts with a detector that knows nothing about this network.
+Three rounds of real traffic in a practice network inside the laptop. Both detectors are neural networks of the same size. One studied the recorded week and stopped. Ours starts every round from nothing and keeps learning.
 
-| Attack connections caught | Deep network, learned once | Ours, first time | Ours, second time |
+| Attack connections caught | Network that learned once | Ours, first time | Ours, second time |
 |---|--:|--:|--:|
-| Port scan | 100% | 75% | **100%** |
-| Password guessing | 0% | 70% | **92%** |
-| Request flood | 0% | 89% | **97%** |
-| Ordinary visits called an attack | 56 of 4,524 | **0 of 4,524** | |
+| Port scan | over 99% | 74% | **100%** |
+| Password guessing | 0% | 74% | **95%** |
+| Request flood | 0% | 90% | **99%** |
+| Ordinary visits called an attack | 104 of 4,495 | **2 of 4,495** | |
 
 The first time includes the seconds until the person answered. It asked three questions a round. The second time every attack came from another address, and it asked nothing.
 
 ### On another network, with nobody giving right answers
 
-The same detector on two whole days of a recorded research network (CIC-IDS2017), never told whether it was right, with a simulated person who answers its questions, about 12 an hour:
+The live detector's first version on two whole days of a recorded research network (CIC-IDS2017), never told whether it was right, with a simulated person who answers its questions, about 12 an hour:
 
 | | Attacks caught | False alarms |
 |---|--:|--:|
@@ -76,15 +76,15 @@ These times were measured on an Apple M1 laptop. Repeated on a Windows laptop, o
 
 Trained once on every earlier day on an RTX 5050, a deep network caught 0% of Thursday's attacks and 99% of Friday's; a random forest 0% and 98%. Learning once works only when the next attack resembles an earlier one.
 
-A deep network that **keeps learning** is better than our small tree, and our idea makes it cheaper. All three start each day from 1,000 connections; times are for one core of the Windows laptop, learning included.
+A network of the same size that **keeps learning** catches 99% on both days. Our idea is not tied to the small tree, so we built it into such a network too. All three start each day from 1,000 connections; times are for one core of the Windows laptop, learning included.
 
 | | Mistakes a day | Time per connection |
 |---|--:|--:|
 | Ours, a small tree | 2,005 | 87 µs |
-| Deep network that keeps learning | 917 | 71 µs |
-| **The same network with our idea: it learns only when it matters** | **1,111** | **48 µs** |
+| Network that learns from everything | 734 | 30 µs |
+| **Ours, a network: it learns only when it matters** | **745** | **18 µs** |
 
-It learns from 34% of the traffic. The networks run in a compiled library and our tree in plain Python, so the times are not a verdict on the methods. [Report](research_testbed/reports/deep/report.md)
+It learns from 36% of the traffic. This is the network inside the live detector. It is written with NumPy and needs neither PyTorch nor a graphics card. NumPy is a compiled library and our tree is plain Python, so the times are not a verdict on the methods. [Report](research_testbed/reports/deep/report.md)
 
 **What this does not show**
 
@@ -249,7 +249,7 @@ cd frontend && npx vitest run && npx tsc --noEmit
 
 ## Project status
 
-A research prototype. The detector, the controller, the measurements and the app are implemented and tested. The next steps are a real network with its owner's permission, a run on a real small device (the kit is in [research_testbed/device](research_testbed/device), not yet used on one), and our controller on top of a deep network in the live detector.
+A research prototype. The detector, the controller, the measurements and the app are implemented and tested. The next steps are a real network with its owner's permission, real people answering the questions, and a run on a real small device (the kit is in [research_testbed/device](research_testbed/device), not yet used on one).
 
 ## Limitations
 

@@ -119,7 +119,7 @@ export default function Lanes({ state }: { state: WatchState }) {
   const effort = t.effort_low + t.effort_medium + t.effort_full;
   const rows = [
     { who: "once" as const, name: "Learn once", said: "A deep network that studied 2.1 million recorded connections, then stopped", caught: t.once_caught, missed: t.once_missed, wrong: t.once_false, asking: 0 },
-    { who: "ours" as const, name: "Ours", said: "Learned what is normal here, and learns from your answers", caught: t.ours_caught, missed: t.ours_missed, wrong: t.ours_false, asking: t.ours_asking },
+    { who: "ours" as const, name: "Ours", said: "A network of the same size. It started from nothing here, and learns from your answers", caught: t.ours_caught, missed: t.ours_missed, wrong: t.ours_false, asking: t.ours_asking },
   ];
   // Whole minutes since the start, so the marks move with the picture.
   const minutes = [0, 1, 2, 3].map((k) => (Math.ceil(from / 60) + k) * 60).filter((s) => s <= from + SHOWN_S);
