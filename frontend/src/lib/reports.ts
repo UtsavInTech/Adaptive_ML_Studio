@@ -1,6 +1,7 @@
 /** The saved reports the story pages quote, read from research_testbed/reports when the app is built.
  *  No number on Home, Results or How it works is typed in, and none needs the server to be running. */
 
+import kindsText from "../../../docs/real_data_drift_results.md?raw";
 import checks from "../../../research_testbed/reports/checks/tables/checks.csv?raw";
 import deep from "../../../research_testbed/reports/deep/tables/heldout.csv?raw";
 import network from "../../../research_testbed/reports/deep/tables/live_network.csv?raw";
@@ -11,6 +12,7 @@ import heldoutText from "../../../research_testbed/reports/heldout/report.md?raw
 import lab from "../../../research_testbed/reports/live/tables/lab_heldout.csv?raw";
 import labNow from "../../../research_testbed/reports/live/tables/lab_now.csv?raw";
 import live from "../../../research_testbed/reports/live/tables/live.csv?raw";
+import minutes from "../../../research_testbed/reports/live/tables/learning_minutes.csv?raw";
 import onceTypes from "../../../research_testbed/reports/learn_once/tables/attack_types.csv?raw";
 import once from "../../../research_testbed/reports/learn_once/tables/settings.csv?raw";
 import second from "../../../research_testbed/reports/second_computer/tables/settings.csv?raw";
@@ -33,6 +35,7 @@ export const REPORTS = {
   week: parseCsv(week),
   checks: parseCsv(checks),
   live: parseCsv(live),
+  minutes: parseCsv(minutes),
   lab: parseCsv(lab),
   /** Today's detector, as on the Live page. (The same file has the version with the tree.) */
   labNow: parseCsv(labNow).filter((r) => r.model === "network"),
@@ -67,6 +70,18 @@ export function liveVisits(detector: string): { visits: number; wrong: number } 
   return visits == null || share == null ? null : { visits, wrong: Math.round(visits * share) };
 }
 
+export type Minutes = { sessions: number; learningTimes: number; mean: number; lowest: number; busiest: number };
+
+/** The second password guessing after many different learning times, with visitors so many times as busy. */
+export function learningMinutes(timesAsBusy: 1 | 2 | 3 | 4): Minutes | null {
+  const rows = REPORTS.minutes.filter((r) => r.times_as_busy === String(timesAsBusy));
+  const caught = rows.map((r) => num(r.guess_2) ?? 0);
+  return rows.length ? {
+    sessions: rows.length, learningTimes: new Set(rows.map((r) => r.learning)).size, mean: caught.reduce((a, b) => a + b, 0) / caught.length,
+    lowest: Math.min(...caught), busiest: Math.max(...rows.map((r) => num(r.busiest_visitor) ?? 0)),
+  } : null;
+}
+
 export type Bigger = { caught: number; mistakes: number };
 const mean = (rows: Row[], key: string): number | null => (rows.length ? rows.reduce((sum, r) => sum + (num(r[key]) ?? 0), 0) / rows.length : null);
 const dayOf = (rows: Row[]): Bigger | null => (rows.length ? { caught: mean(rows, "caught_share")!, mistakes: mean(rows, "mistakes")! } : null);
@@ -87,6 +102,24 @@ export function onceCaught(day: string, attack?: string): number | null {
   const rows = REPORTS.onceTypes.filter((r) => r.setting === day && r.attack === "1" && (!attack || r.label === attack));
   const sum = (key: string) => rows.reduce((total, r) => total + (num(r[key]) ?? 0), 0);
   return rows.length ? sum("flagged") / sum("connections") : null;
+}
+
+/** Right answers (0-1) once a drift was complete, and in the same rows without the added drift. */
+export type AfterDrift = { withDrift: number; without: number };
+export type DriftKind = { kind: string; once: AfterDrift; first: AfterDrift };
+
+/** The four kinds of drift, added to real electricity data: the model that learned once, and the first version of our pipeline. */
+export function driftKinds(text = kindsText): DriftKind[] {
+  const electricity = text.slice(text.indexOf("## Electricity"), text.indexOf("## Room occupancy"));
+  const after = (section: string, method: string): AfterDrift | null => {
+    const cell = section.split("\n").find((line) => line.startsWith(`| ${method} |`))?.split("|")[4] ?? "";
+    const found = /([\d.]+) \(([\d.]+)\)/.exec(cell);
+    return found ? { withDrift: Number(found[1]) / 100, without: Number(found[2]) / 100 } : null;
+  };
+  return electricity.split("\n### ").slice(1).flatMap((section) => {
+    const once = after(section, "Static (train once)"), first = after(section, "Adaptive pipeline");
+    return once && first ? [{ kind: /^\w+/.exec(section)![0], once, first }] : [];
+  });
 }
 
 export type Levels = { low: number; medium: number; full: number };

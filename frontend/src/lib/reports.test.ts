@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { REPORTS, bigger, levels, liveShare, liveVisits, networkCost, networkDay, networkLearns, onceCaught, parseCsv, stepTimes, type Rule } from "./reports";
+import { REPORTS, bigger, driftKinds, levels, liveShare, liveVisits, networkCost, networkDay, networkLearns, onceCaught, parseCsv, stepTimes, type Rule } from "./reports";
 import { comparison } from "./results";
 
 describe("the saved reports", () => {
@@ -23,6 +23,16 @@ describe("the saved reports", () => {
     expect(onceCaught("thursday", "Infiltration - Portscan")!).toBeLessThan(0.01);
     expect(onceCaught("friday", "Portscan")!).toBeGreaterThan(0.99);
     expect(onceCaught("friday", "DDoS")!).toBeLessThan(0.01);
+  });
+
+  it("still say that every kind of drift costs the model that learned once far more than our pipeline", () => {
+    const kinds = driftKinds();
+    expect(kinds.map((k) => k.kind)).toEqual(["Sudden", "Gradual", "Incremental", "Recurring"]);
+    for (const { once, first } of kinds) {
+      expect(once.without - once.withDrift).toBeGreaterThan(0.1);
+      expect(first.without - first.withDrift).toBeLessThan(0.05);
+    }
+    expect(driftKinds("nothing here")).toEqual([]);
   });
 
   it("still say where the time goes: into preparing and learning, hardly into checking for drift", () => {

@@ -125,6 +125,26 @@ def test_a_known_attack_from_a_new_computer_needs_no_question(model):
     assert not [c for c, v in seen if c.src in practice.VISITORS and v.says != NORMAL]
 
 
+def guesses(attacker, start, count=300):
+    """Password guessing: single connections that look like any visit, twelve a second, from one computer."""
+    rng = random.Random(9)
+    return [r for k in range(count) for r in visit(attacker, 45_000 + k, start + k * 83_000, rng)]
+
+
+def test_a_busy_visitor_while_it_learns_does_not_hide_password_guessing(model):
+    """One wrong password looks like one visit, so only the sender's count gives it away. If a visitor is busy during
+    the learning time, an attacker who is far busier must still stand out: the first time and the second."""
+    d, rng = LiveDetector(model=model), random.Random(2)
+    busy = [r for k in range(10) for r in visit(practice.VISITORS[3], 30_000 + k, 8_000_000 + k * 400_000, rng)]
+    attacks = [*guesses(ATTACKER, 45_000_000), *guesses("127.0.0.99", 80_000_000)]
+    seen = judge_all(sorted(story(0, visits=1_100, scan=0) + busy + attacks, key=lambda r: struct.unpack_from("<q", r)[0]), d, answers=lambda k: True)
+    first, second = ([v.says for c, v in seen if c.src == a] for a in (ATTACKER, "127.0.0.99"))
+    assert max(d._first_busy) == 19  # connections in ten seconds; the others make about nine
+    assert first.index(ASKING) < 75 and first.count(ATTACK) > 200
+    assert ASKING not in second and second.count(ATTACK) > 250
+    assert not [c for c, v in seen if c.src in practice.VISITORS and v.says != NORMAL]
+
+
 def test_something_new_is_not_blamed_for_an_attack_it_does_not_resemble(model):
     """After an attack, everything unusual the model has ever seen was an attack. A few big uploads are new, and
     too few to ask about: they must pass. (The tree alone would call all fourteen attacks.)"""
@@ -164,6 +184,13 @@ def test_the_installed_network_knows_a_2017_port_scan():
     said = [once.says_attack(c.x | dict(zip(SENDER, crowd.add(c.src, c.dst_port, refused(c.x), c.end_us / 1e6))))
             for c in t.add_all(records) + t.close()]
     assert once.facts["connections"] == 2_099_976 and len(said) == 300 and all(said[-200:])
+
+
+def test_the_installed_network_counts_a_sender_as_it_did_in_its_training():
+    table, once = ConnectionTable(), LearnedOnce()
+    c = (table.add_all(visit(practice.VISITORS[0], 1, 0, random.Random(1))) + table.close())[0]
+    goes_in = lambda n: once.inputs(c.x | dict(zip(SENDER, (n, 1.0, 0.0)))).tolist()  # noqa: E731
+    assert goes_in(30.0) == goes_in(float(MANY)) != goes_in(29.0)
 
 
 # ---------------------------------------------------------------- the score

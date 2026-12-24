@@ -1,16 +1,15 @@
 {
- "recording": "session-20261224-231800",
+ "recording": "session-20261225-004424",
  "rounds": [
+  1,
+  2,
   3,
   4,
   5
  ],
- "rounds_for_development": [
-  1,
-  2
- ],
+ "rounds_for_development": [],
  "us_per_connection": {
-  "network": 42.8,
-  "tree": 189.5
+  "network": 44.0,
+  "tree": 178.6
  }
 }

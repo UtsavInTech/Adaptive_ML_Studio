@@ -4,9 +4,12 @@ One wrong password looks exactly like one ordinary login. What gives an attack a
 hundred of them from the same computer in ten seconds. So next to the 83 numbers of a connection, the
 live detector looks at what its sender finished in the last `WINDOW_S` seconds:
 
-    Sender connections   how many connections (counted up to `MANY`: beyond that, busy is busy)
+    Sender connections   how many connections (counted up to `MANY`: beyond that, many is many)
     Sender ports         how many different ports it tried (same limit)
     Sender refused       the share that were refused or never answered
+
+`MANY` has to lie well above what a busy visitor does. It was 30 at first. Then a visitor with 16 connections
+in ten seconds was enough to make an attacker with 120 look only twice as busy, and so ordinary.
 
 The sender's address itself is never an input. A detector that learned "this address is bad" would be
 useless against the next one.
@@ -16,7 +19,7 @@ from __future__ import annotations
 from collections import deque
 
 WINDOW_S = 10.0
-MANY = 30
+MANY = 100
 FEATURES = ("Sender connections", "Sender ports", "Sender refused")
 
 
@@ -32,9 +35,10 @@ class _Sender:
 class Senders:
     """Running counts per sender, so a connection costs the same in a flood as on a quiet day."""
 
-    def __init__(self):
+    def __init__(self, many: int = MANY):
         self._senders: dict = {}
         self._cleaned = 0.0
+        self._many = many
 
     def add(self, sender, port: int, refused: bool, now: float) -> tuple[float, float, float]:
         """Note a finished connection and return its sender's three numbers, this connection included."""
@@ -57,7 +61,7 @@ class Senders:
             for k in [k for k, v in self._senders.items() if v.recent[-1][0] <= old]:
                 del self._senders[k]
         n = len(recent)
-        return float(min(MANY, n)), float(min(MANY, len(ports))), s.refused / n
+        return float(min(self._many, n)), float(min(self._many, len(ports))), s.refused / n
 
 
 def refused(x) -> bool:

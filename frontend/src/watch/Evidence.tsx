@@ -2,7 +2,7 @@
  *  Every number is read from the saved reports. */
 
 import Meter from "../components/Meter";
-import { REPORTS, liveShare, liveVisits } from "../lib/reports";
+import { REPORTS, learningMinutes, liveShare, liveVisits } from "../lib/reports";
 import { num, percent, whole } from "../lib/results";
 import { href } from "../lib/router";
 
@@ -54,7 +54,8 @@ const ATTACKS = ["Port scan", "Password guessing", "Request flood"];
 export function LiveResults() {
   const ours = liveVisits("ours"), once = liveVisits("learn once");
   const rounds = REPORTS.live[0]?.rounds;
-  if (!ours || !once) return null;
+  const usual = learningMinutes(1), busy = learningMinutes(4);
+  if (!ours || !once || !usual || !busy) return null;
   return (
     <section>
       <h2>How well it did on this laptop</h2>
@@ -79,6 +80,11 @@ export function LiveResults() {
       <p className="reading">
         <strong>The first time</strong> includes the seconds until a person had answered. <strong>The second time</strong> came from another
         computer, and it asked nothing. Of {whole(ours.visits)} ordinary visits, ours called {ours.wrong || "none"} an attack, the one that learned once {once.wrong}.
+      </p>
+      <p className="reading">
+        <strong>It matters who visits while it learns.</strong> In one session a very busy visitor hid the password guessing: ours caught only 31% of it the second time. We
+        have repaired that, and tried {usual.learningTimes} different learning times: {percent(usual.mean, 0)} on average, {percent(usual.lowest, 0)} at worst. With visitors four times as busy
+        it still catches {percent(busy.mean, 0)}.
       </p>
       <p className="source">The person was simulated here: right answers, 6 seconds after each question, three questions a round. Source: <a href={report("live")}>live report</a>.</p>
     </section>

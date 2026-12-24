@@ -92,13 +92,22 @@ Then the tree was replaced by a network, and more went wrong:
     something happens. During an attack these alternate all the time, so it worked at full effort for 99% of a live
     session. Now only a mistake or an answer counts. On Tuesday and Wednesday it learns less and makes fewer mistakes.
 
+After that a last live session, meant as a check, went wrong:
+
+13. **A busy visitor hid the attacker.** It caught only 31% of the second password guessing, not 95%. One visitor had made
+    16 connections in ten seconds during the learning minute; the test rounds had at most 13. A sender's connections were
+    counted up to 30, so an attacker with 120 looked twice as busy, close enough to count as ordinary. The detector then
+    learned some 240 password guesses as normal. We had tested it with three learning minutes. With 19 of them, combined with
+    six rounds of attacks, one of the 19 had this problem, and with visitors twice as busy the old version caught 33% on
+    average. Counting up to 100 repairs it: on a new recording the worst of 90 combinations is 90%. On the recorded
+    days it catches about as many attacks as before and asks more, 15 to 18 questions an hour instead of 10 to 13. The lesson: vary what the detector starts from, not only what attacks it.
+
 ## How it was tested
 
 - **Practice network.** One recording of 25 minutes, 1.6 million packets, five rounds with the attacks in different
-  orders. Every round is judged by a new detector that starts from the 250 connections before it. Rounds 1 and 2 were
-  used to choose, rounds 3 to 5 for the report. The report's rounds were run twice, because the rule was changed after
-  the first time (point 12), on the evidence of the other recordings and of Tuesday and Wednesday. The results hardly
-  changed. (The first version, with the tree, was tested on an earlier recording. Its report is in commit dfe946b.)
+  orders, made after the last change (point 13). Every round is judged by a new detector that starts from the 250
+  connections before it. All five are in the report. Then every stretch of visits in the recording serves as a learning
+  time once. (Earlier versions had their own recordings; their reports are in the commits dfe946b and c127f0d.)
 - **Tree or network.** Both inside the same detector, on the same rounds, from three starting points each. With the
   person's answers there is little between them. By itself the network is clearly better.
 - **Another network.** The recorded lab network of CIC-IDS2017, whole days, with the same code. The detector gets
@@ -115,11 +124,8 @@ from the answer within a second, and spends little computing time while nothing 
 
 ## Limits
 
-- **It depends on who visits during the learning minute** (found on 25 December in a live session after the test, not
-  repaired yet). One visitor made 16 connections in ten seconds; the test rounds had at most 13. A sender's count stops at
-  30, so an attacker with 120 looked only twice as busy, close enough to count as ordinary. The detector then learned some
-  240 password guesses as normal, and caught 31% the second time. Replayed with 19 learning minutes and six rounds of
-  attacks, 1 of the 19 has this problem; on average over all of them it catches 92% of the second password guessing.
+- **It depends on who visits during the learning minute.** An attacker has to be clearly busier than the busiest visitor it
+  learned (point 13). It still worked when one visitor made 49 connections in ten seconds, and failed at 60 and more.
 - One laptop and one practice network, with programs as visitors and attacks we wrote ourselves.
 - The person is simulated in all measurements, and always right unless stated.
 - **Slow attacks.** An attacker with no more connections than a busy visitor looks like one.

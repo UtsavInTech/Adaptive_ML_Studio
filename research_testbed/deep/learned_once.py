@@ -29,7 +29,7 @@ import senders  # noqa: E402  (this file on its own needs nothing else of the ap
 def inputs() -> tuple[np.ndarray, np.ndarray]:
     """The 83 numbers and the sender's three, on a log scale."""
     x = np.load(FAST / "x.npy")
-    count = senders.Senders()
+    count = senders.Senders(many=30)  # as in backend/adaptiveml/watch/once.py
     port, refused = x[:, 0].astype(int).tolist(), (x[:, 6] == 0).tolist()
     who, end = np.load(FAST / "src.npy").tolist(), np.load(FAST / "end.npy").tolist()
     crowd = np.array([count.add(w, p, r, t) for w, p, r, t in zip(who, port, refused, end)], dtype=np.float32)

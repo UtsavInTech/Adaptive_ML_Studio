@@ -43,6 +43,36 @@ def words(numbers: list[int]) -> str:
 
 
 # ---------------------------------------------------------------- live
+def learning_minutes() -> str:
+    rows = read("live", "tables", "learning_minutes.csv")
+    if not rows:
+        return ""
+    lines = []
+    for busier in dict.fromkeys(r["times_as_busy"] for r in rows):
+        mine = [r for r in rows if r["times_as_busy"] == busier]
+        lowest = lambda key: min(float(r[key]) for r in mine)  # noqa: B023, E731
+        lines.append(["as recorded" if busier == "1" else f"{busier} times as busy", len(mine), max(int(r["busiest_visitor"]) for r in mine),
+                      f"{pct(mean(r['guess_2'] for r in mine))} (lowest {pct(lowest('guess_2'))})", f"{pct(mean(r['flood_2'] for r in mine))} (lowest {pct(lowest('flood_2'))})",
+                      pct(sum(int(r["visits_called_attacks"]) for r in mine) / sum(int(r["visits"]) for r in mine), 2)])
+    return f"""
+## How much depends on the learning minute
+
+The detector takes its first 250 connections for normal, so it matters who visits in that minute. In a live session on 25 December one
+visitor made 16 connections in ten seconds. The detector then took password guessing for ordinary traffic and caught only 31 % of it
+the second time. The cause: a sender's connections were counted only up to 30, so an attacker with 120 looked twice as busy, not eight times.
+They are now counted up to 100.
+
+To test that, every stretch of 250 visits in a row, from anywhere in the recording, was put before every round of attacks. Then again with
+the twelve visitors merged into fewer, so that each is busier. Script: `research_testbed/scripts/live_learning_minutes.py`.
+
+""" + table(["Visitors", "Sessions", "Busiest while learning, connections in 10 s", "Password guessing, second time", "Request flood, second time", "Visits called attacks"], lines) + """
+
+It still has a limit: an attacker has to be clearly busier than the busiest visitor it learned. Tried separately with even busier
+visitors, it still worked when one made 49 connections in ten seconds, and failed when one made 60 or more.
+
+"""
+
+
 def live() -> str:
     rows = read("live", "tables", "live.csv")
     get = {(r["detector"], r["traffic"], r["time"]): r for r in rows}
@@ -51,6 +81,7 @@ def live() -> str:
     attacks = ("Port scan", "Password guessing", "Request flood")
     versions = ("ours", "model alone", "no crowd", "learn once", "one wrong answer")
     visits = {d: get[(d, "Ordinary visits", "1")] for d in versions}
+    backup_wrong = sum(round(float(get[("ours", "Night backup", t)]["share_attack"]) * int(get[("ours", "Night backup", t)]["connections"])) for t in ("1", "2"))
     used = json.loads((REPORTS / "live" / "tables" / "used.json").read_text(encoding="utf-8"))
     out = [f"""# The live detector
 
@@ -60,9 +91,8 @@ orders; every round is judged by a new detector that starts from the 250 connect
 comes twice, from two addresses. The person was simulated: correct answers, 6 seconds after the question. Every version
 judged the same recording. Script: `research_testbed/scripts/live_report.py`.
 
-Rounds {words(used['rounds_for_development'])} were used to choose between designs. **All tables here show rounds {words(used['rounds'])}.** They were replayed twice: once with an
-earlier rule for when the network learns, and once after that rule was changed because of other recordings. The results
-hardly differ.
+{f"Rounds {words(used['rounds_for_development'])} were used to choose between designs. All tables here show rounds {words(used['rounds'])}." if used['rounds_for_development'] else
+"**All rounds were recorded after the design was fixed.** It was chosen on earlier recordings, among them one in which most of the password guessing was missed."}
 
 ## Attack connections called an attack
 
@@ -81,10 +111,10 @@ Mean over the rounds, lowest and highest round in brackets. The first time inclu
 ## Ordinary visits called an attack
 
 """, table(["Version", "Visits", "Called an attack", "Share"],
-           [[v, f"{int(r['connections']):,}", f"{round(float(r['share_attack']) * int(r['connections'])):,}", pct(float(r["share_attack"]), 2)] for v, r in visits.items()]), """
+           [[v, f"{int(r['connections']):,}", f"{round(float(r['share_attack']) * int(r['connections'])):,}", pct(float(r["share_attack"]), 2)] for v, r in visits.items()]), f"""
 
-The harmless backup was never called an attack by ours. It raised one question a round.
-
+The harmless backup was {"never called an attack" if not backup_wrong else f"called an attack in {backup_wrong} of its connections"} by ours. It raised one question a round.
+""", learning_minutes(), """
 ## How fast the person answers
 
 Share of the first attack that is caught (ours).
@@ -158,9 +188,10 @@ for Thursday any more**; the other days show what the rule costs.
 
 ### Today's version, with the network inside
 
-The detector as it is on the Live page now, and the same with the tree inside. One rule is new for both: something unfamiliar is
-called an attack only if the connection itself resembles one that a person called an attack. The network's settings come from
-Tuesday, Wednesday and the practice network. The rule about asking again still comes from Thursday.
+The detector as it is on the Live page now, and the same with the tree inside. Two things are new for both. Something unfamiliar is
+called an attack only if the connection itself resembles one that a person called an attack. And a sender's connections in ten seconds
+are counted up to 100 instead of 30, which the learning minutes above made necessary. It costs questions: it was 10 to 13 an hour. The
+network's settings come from Tuesday, Wednesday and the practice network. The rule about asking again still comes from Thursday.
 
 """, table([head[0], "Inside", *head[2:]], [[line(r, "")[0], r["model"], *line(r, "")[2:]] for r in sorted(now, key=lambda r: [*DAYS_ALL].index(r["day"]))]), """
 

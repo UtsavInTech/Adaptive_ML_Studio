@@ -807,6 +807,7 @@ flowchart LR
 | Both networks run on NumPy; the one that learned once comes from a 202 KB file | The app needs neither PyTorch nor a graphics card |
 | Both networks have the same size and the same 86 inputs | The comparison on the page shows one difference only: whether the network keeps learning |
 | The model inside is exchangeable (`network.py`, `tree.py`) | The tree of the main results can be compared with the network on the same traffic |
+| A sender's connections in ten seconds count up to 100 | It was 30. Then one busy visitor during the learning minute was enough to hide an attacker |
 | The detector uses one processor core | Sums this small take twice as long when NumPy shares them out |
 | The state is a full snapshot, not a stream of changes | A page that connects late, or reconnects, is right at once |
 | The server sends a sign of life every 4 seconds | A server that dies suddenly leaves the connection open behind a proxy; only silence tells |
