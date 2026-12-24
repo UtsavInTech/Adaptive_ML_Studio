@@ -277,8 +277,12 @@ html.present { font-size: 118%; }
 .late.three th, .late.three td, .late.bigger th, .late.bigger td { padding-right: 1.5rem; }
 .late.answers th, .late.answers td { width: 33%; }
 .late.answers b { color: var(--ours-text); font-weight: 600; }
-.late.kinds b { color: var(--text); font-weight: 600; font-size: 1.0625rem; }
-.late.kinds { max-width: 56rem; }
+.late.points { max-width: 56rem; }
+.late.points thead tr + tr th { font-weight: 400; color: var(--muted); padding-top: 0.2rem; }
+.late.points thead th { vertical-align: bottom; }
+.late.points thead small { font-weight: 400; margin: 0; }
+.late.points td { width: 7rem; font-size: 1.0625rem; }
+.late.points td.same-rows { color: var(--muted); padding-right: 2.5rem; }
 .late .number { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .late .effort th { color: var(--ours-text); font-weight: 600; }
 .meter-cell.static .fill { background: var(--once); }

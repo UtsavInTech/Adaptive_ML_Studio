@@ -58,6 +58,19 @@ The time includes the learning. It was measured on an Apple M1 laptop. Repeated 
 | Results of different studies cannot be compared | The same data, computer and time limit for every approach | A second laptop agrees |
 | Energy, and a real small device | Not done | Still open |
 
+### Fast and slow drift, on other data
+
+Attacks start suddenly. So the same approaches, unchanged, also ran on two small datasets that have nothing to do with networks. Drift was added at five places in each: at once, or over 2,000 rows. Share of right answers afterwards:
+
+| | Electricity: fast drift | slow drift | without | Room occupancy: fast drift | slow drift | without |
+|---|--:|--:|--:|--:|--:|--:|
+| Learn once | 42% | 46% | 60% | 85% | 79% | 99% |
+| Learn from everything | 70% | 74% | 79% | 94% | 91% | 99% |
+| Rules from our review paper | 79% | 80% | 81% | 98% | 96% | 97% |
+| **Ours** | **78%** | **78%** | 80% | **98%** | **98%** | 96% |
+
+Ours keeps up with slow drift as with fast drift, and so do the paper's rules. **But it saves no time here:** a row has 8 or 5 measurements instead of 83, so there is little work to skip. And on the calm data without a drift it is right three points less often than learning from everything, more than half of it because of one false alarm. [Report](research_testbed/reports/slow_drift/report.md)
+
 ### Does the idea work in a deep network too?
 
 Yes. The controller decides when to learn, not what does the learning. Two days as above; every model that keeps learning starts each day from 1,000 connections; times are for one core of the Windows laptop, learning included.
@@ -74,7 +87,7 @@ A bigger model does not solve drift: it has to keep learning. With our idea it l
 **What this does not show**
 
 - **No small device has run it.** The time limit is our assumption, imposed in software on a laptop. Energy was not measured.
-- **One recorded network,** one week of 2017. Its drift is mostly sudden. The pipeline's first version was also tested with gradual and incremental drift, on [electricity prices and room occupancy](docs/real_data_drift_results.md); today's controller was not.
+- **One recorded network,** one week of 2017, is where the time is saved. On data with few measurements ours keeps up with drift but saves nothing.
 - **The right answer comes at once** in these tests. With answers an hour late, learning from everything catches 14% on Thursday and nothing on Friday.
 - **Very rare attacks** are mostly missed, by every approach.
 - The learning methods are standard. What is ours is the controller, which decides when and how much they learn.
@@ -256,7 +269,7 @@ cd frontend && npx vitest run && npx tsc --noEmit
 
 ## Project status
 
-A research prototype. The pipeline, the paper's rules, the controller, the measurements and the app are implemented and tested. The next steps are a run on a real small device with its energy measured (the kit is in [research_testbed/device](research_testbed/device), not yet used on one), and other kinds of data with slower drift.
+A research prototype. The pipeline, the paper's rules, the controller, the measurements and the app are implemented and tested. The next steps are a run on a real small device with its energy measured (the kit is in [research_testbed/device](research_testbed/device), not yet used on one), and fewer false alarms on calm data.
 
 ## Limitations
 

@@ -60,7 +60,7 @@ export default function Home() {
         <ul className="limits-list">
           <li><strong>Prove itself on a real small device.</strong> The time limit is imitated on a laptop. Energy was not measured.</li>
           <li><strong>Work without the right answers.</strong> In the tests it is told the right answer after each guess. On a live network nobody tells it, so our live demo has to ask a person.</li>
-          <li><strong>Speak for all data.</strong> Network attacks are our example of drift. The main results come from one recorded network.</li>
+          <li><strong>Save time on every kind of data.</strong> It pays where one piece of data has many measurements, as in network traffic. On two small datasets it kept up with fast and slow drift, but saved no time.</li>
           <li><strong>Catch what is very rare.</strong> It mostly misses the kinds of attack with fewer than about 100 connections in the week.</li>
         </ul>
       </section>

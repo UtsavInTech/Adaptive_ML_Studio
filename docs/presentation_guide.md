@@ -120,8 +120,8 @@ stays left of the dashed line on the right."
   Checking for drift takes about 1%. So noticing a change is cheap; reacting to everything is expensive."
 - **What our paper left open.** Go through the table line by line. It is the summary of the whole project. Read the
   last line aloud, too: energy and a real small device are still open.
-- **Fast and slow drift.** "The first version of our pipeline was also tested with gradual drift, on electricity prices. Drift costs a
-  model that learned once 11 to 25 points. It cost ours 2 to 5."
+- **Fast and slow drift, on other data.** "We also tried electricity prices and room occupancy, with slow drift. Ours keeps up
+  there. But it saves no time, because there is little work to skip. We show that openly."
 - If there is time: "The idea is not tied to our small tree. In a deep network it saves 40% of the time, with as few
   mistakes."
 
@@ -162,10 +162,10 @@ changes, so the model becomes wrong. We watch the model's mistakes, so we react 
 Sudden, gradual, incremental (a slow shift), and recurring, where an old pattern comes back. In the network traffic they are
 mostly sudden, a new attack starts, and recurring, like Friday's port scan after Thursday's.
 
-**Did you test gradual drift?**
-Yes, with the first adaptive version of our pipeline. We added sudden, gradual and incremental drift to real electricity data.
-After the gradual one, the model that learned once was right 47% of the time instead of 58% without the drift. Ours was right
-83% instead of 85%. (Results page, "Fast and slow drift".) The controller we have today has been tested on network traffic only.
+**Did you test slow drift?**
+Yes, on two datasets that have nothing to do with networks: electricity prices and room occupancy. We added fast drift, and drift
+that takes 2,000 rows. After a slow drift ours is right 78% of the time on electricity (80% without a drift) and 98% on room
+occupancy (96%). The model that learned once drops to 46% and 79%. (Results page, "Fast and slow drift, on other data".)
 
 **How do you detect it?**
 By three signs: the model's own recent mistakes, a standard drift alarm called ADWIN that watches those mistakes, and
@@ -213,7 +213,8 @@ They only react. In between, the model still learns from every connection, and t
 
 **What does your controller do differently?**
 It decides for every connection how much work it gets: low, medium or full. A price on computing time keeps it inside
-the limit. When it has spent too much, the price rises, and only connections that need effort get it.
+the limit. When it has spent too much, the price rises, and only connections that need effort get it. And it is repeatable: the
+same data always gives the same decisions. The rules react to measured time, so two runs can differ.
 
 **What is new here?**
 Three things. The first test of our paper's five rules. A measurement of what every step costs. And a controller that
@@ -244,9 +245,17 @@ count mistakes: repeating makes 5,646 a day, ours 2,005.
 Usually not, or late. In our tests it is told after each guess. When the answers come an hour late, learning from
 everything catches only 14% of Thursday's attacks and none of Friday's. The live demo tries another way: it asks a person.
 
-**Would it work on other data?**
-The pipeline's first version did, on electricity prices and room occupancy. For today's controller we expect it, but have
-not shown it. Our main results come from one recorded network.
+**Does it work on other data?**
+It keeps up with drift there, too, but it saves no time. A row has only 5 to 8 measurements there, a network connection has 83. So
+there is little work to skip, and deciding costs about 10 µs itself. The saving needs data with many measurements.
+
+**Is it better than your paper's rules on that data?**
+No, about the same. Both recover from the drift. While it is still going on, the rules lose less on electricity, ours less in the
+room data.
+
+**Where did it do worse?**
+On calm data without any drift. A false alarm put a fresh model in place that had seen only 1,248 rows, and it was wrong 195 times.
+The alarm rang again, but our controller ignores alarms shortly after a change of model. That is the next thing to improve.
 
 ### About the deep network
 
@@ -313,7 +322,7 @@ Plenty, and we wrote it down. One example: rule R3 says to use fewer measurement
 cut 56 measurements down to 4 before it had seen a single attack, and the model never recovered.
 
 **What would you do next?**
-Run it on a Raspberry Pi and measure the energy, then try other kinds of data, with slower drift.
+Run it on a Raspberry Pi and measure the energy. And stop false alarms from putting a model in place that knows too little.
 
 ---
 
@@ -324,6 +333,7 @@ Run it on a Raspberry Pi and measure the energy, then try other kinds of data, w
 - Not "a new machine-learning algorithm". Say "a controller that decides when and how much a standard model learns".
 - Not "tested on edge devices". Say "with a small device's limit, imitated on a laptop".
 - Not "always inside the limit". Say "on average over a day, on the small device".
+- Not "it saves 45% on any data". Say "on network traffic, where every connection has 83 measurements".
 - Not "deep learning does not work". Say "a bigger model does not solve drift; it has to keep learning".
 - Not "tested on a real network" about the live demo. Say "real traffic of a practice network inside the laptop".
 
@@ -335,7 +345,7 @@ Run it on a Raspberry Pi and measure the energy, then try other kinds of data, w
 | 0.6%, 99%, 0.2% for one frozen model | `research_testbed/reports/learn_once/` |
 | 93%, 1%, 67 to 30 µs, 85 to 35 µs | `research_testbed/reports/effort/` |
 | 44% on a second computer | `research_testbed/reports/second_computer/` |
-| Fast and slow drift on electricity data | `docs/real_data_drift_results.md` |
+| Fast and slow drift: 78%, 80%, 98%, 96%, 46%, 79%, 195 mistakes | `research_testbed/reports/slow_drift/` |
 | 98.7% (repeating the last answer) | `research_testbed/reports/phase2/` |
 | The afternoon on Home: 58, 149 µs, 41%, 48 of 17,375 | `frontend/src/demo/friday.json`, made by `research_testbed/scripts/export_demo.py` |
 | Deep network: 0%, 99%, 745, 734, 18 and 30 µs | `research_testbed/reports/deep/` |

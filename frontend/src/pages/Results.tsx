@@ -8,7 +8,7 @@ import ComparisonTable from "../components/ComparisonTable";
 import Meter from "../components/Meter";
 import NextLink from "../components/NextLink";
 import { APPROACHES, type Approach } from "../lib/names";
-import { REPORTS, bigger, networkCost, networkDay, driftKinds, networkLearns, onceCaught, stepTimes, type AfterDrift, type Step, type StepTimes } from "../lib/reports";
+import { REPORTS, bigger, networkCost, networkDay, networkLearns, onceCaught, otherTime, rightAnswers, stepTimes, type OtherData, type Speed, type Step, type StepTimes } from "../lib/reports";
 import { comparison, lessTime, limitWords, num, percent, whole, type Comparison, type Row } from "../lib/results";
 import { href } from "../lib/router";
 
@@ -97,40 +97,57 @@ function PaperAnswers({ small, second }: { small: Comparison; second?: Compariso
   );
 }
 
-const KINDS: Record<string, string> = {
-  Sudden: "All at once, like a new attack",
-  Gradual: "Old and new are mixed for a while",
-  Incremental: "A little further with every row",
-};
+const OTHER: { data: OtherData; name: string; what: string }[] = [
+  { data: "elec2", name: "Electricity", what: "Does the price rise or fall?" },
+  { data: "occupancy", name: "Room occupancy", what: "Is somebody in the room?" },
+];
+const WHEN: { speed: Speed | "none"; name: string }[] = [{ speed: "fast", name: "After fast drift" }, { speed: "slow", name: "After slow drift" }, { speed: "none", name: "Without drift" }];
 
-/** Fast and slow drift, on data that has nothing to do with networks. The report has a recurring drift as well, but only
- *  its first change was scored, and that is the sudden one again. */
+/** Fast and slow drift, on data that has nothing to do with networks: where ours keeps up, and where it does not pay. */
 function OtherDrifts() {
-  const kinds = driftKinds().filter((k) => k.kind in KINDS);
-  if (kinds.length !== 3) return null;
-  const cell = (a: AfterDrift) => <><b>{percent(a.withDrift, 0)}</b> instead of {percent(a.without, 0)}</>;
+  const rows = ORDER.map((approach) => ({ approach, cells: OTHER.flatMap(({ data }) => WHEN.map(({ speed }) => rightAnswers(data, approach, speed))) }));
+  if (rows.some((r) => r.cells.some((c) => c == null))) return null;
+  const us = (data: OtherData, approach: Approach) => Math.round(otherTime(data, approach) ?? 0);
+  const calm = (approach: Approach) => percent(rightAnswers("occupancy", approach, "none"), 0);
   return (
     <section>
       <h2>Fast and slow drift, on other data</h2>
       <p className="intro">
-        Attacks start suddenly. Drift can also come slowly. We added three kinds to real electricity data and compared the first version of our pipeline
-        with a model that learned once. The table shows the share of right answers after each drift, and in the same rows without it.
+        Attacks start suddenly. Drift can also come slowly. So we ran the same approaches, unchanged, on two small datasets that have nothing to do with
+        networks. We added a drift that comes at once, and drifts that take 2,000 rows. The table shows how often each was right afterwards.
       </p>
-      <table className="late three kinds">
-        <thead><tr><th scope="col">Drift</th><th scope="col">Learned once</th><th scope="col">First version of our pipeline</th></tr></thead>
-        <tbody>
-          {kinds.map((k) => (
-            <tr key={k.kind}>
-              <th scope="row">{k.kind}<small>{KINDS[k.kind]}</small></th>
-              <td data-label="Learned once">{cell(k.once)}</td>
-              <td data-label="First version of our pipeline">{cell(k.first)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="scroll">
+        <table className="late bigger points">
+          <thead>
+            <tr><th scope="col" rowSpan={2}>Right answers</th>{OTHER.map((o) => <th scope="colgroup" colSpan={3} key={o.data}>{o.name}<small>{o.what}</small></th>)}</tr>
+            <tr>{OTHER.flatMap((o) => WHEN.map((w) => <th scope="col" key={o.data + w.speed}>{w.name}</th>))}</tr>
+          </thead>
+          <tbody>
+            {rows.map(({ approach, cells }) => (
+              <tr key={approach} className={approach === "effort" ? "effort" : undefined}>
+                <th scope="row">{APPROACHES[approach].name}</th>
+                {cells.map((c, i) => <td className={`number${i % 3 === 2 ? " same-rows" : ""}`} key={i}>{percent(c, 0)}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="reading">
+        <strong>Ours keeps up with slow drift as with fast drift.</strong> Afterwards it is about as often right as without one. So are the rules from our
+        paper. Learning from everything recovers only in part.
+      </p>
+      <p className="reading">
+        <strong>But it saves no time here.</strong> Ours needs {us("elec2", "effort")} µs per row on electricity and {us("occupancy", "effort")} on room occupancy, learning from
+        everything {us("elec2", "incremental")} and {us("occupancy", "incremental")}. A row has only 8 or 5 measurements, a network connection has 83. So there is little work to skip,
+        and deciding costs time, too.
+      </p>
+      <p className="reading">
+        <strong>And a weak spot showed.</strong> Without any drift, in the calm room data, ours was right {calm("effort")} of the time and learning from everything {calm("incremental")}. More
+        than half of that gap is one false alarm, which put a fresh model in place that knew too little.
+      </p>
       <p className="source">
-        45,312 rows of electricity prices, measured on 13 October 2026, before we designed the controller above. The controller has not been run on this
-        data. Source: docs/real_data_drift_results.md in the project.
+        Mean of five drifts in different places of each dataset, over the 2,000 rows after each was complete. “Without drift” is the same rows, left as they were.
+        Source: <a href={report("slow_drift")}>slow drift report</a>.
       </p>
     </section>
   );
@@ -313,7 +330,7 @@ export default function Results() {
         <h2>What these results do not show</h2>
         <ul className="limits-list">
           <li><strong>No real device.</strong> The time limit is our assumption, imposed in software on a laptop. Energy use was not measured.</li>
-          <li><strong>One recorded network.</strong> The week was recorded in a research lab in 2017, with real attack tools and programs that imitate office users. Today’s controller has not been tested on other data.</li>
+          <li><strong>One recorded network.</strong> The time we save was measured on one week from a research lab in 2017, with real attack tools and programs that imitate office users. On data with few measurements ours saves none.</li>
           <li><strong>The right answer comes at once.</strong> In these tests the model is told after each guess whether it was right. The <a href={href({ page: "watch" })}>live demo</a> shows what happens when nobody does.</li>
           <li><strong>Not a new learning algorithm.</strong> Decision trees, neural networks and the drift alarm are standard methods. What is ours decides when and how much they learn.</li>
           <li><strong>Not the most accurate model there is.</strong> The deep network makes fewer mistakes than our small tree. So does a forest of trees that keeps learning, at six times the computing time or more.</li>

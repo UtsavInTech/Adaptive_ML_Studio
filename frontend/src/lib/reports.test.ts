@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { REPORTS, bigger, driftKinds, levels, liveShare, liveVisits, networkCost, networkDay, networkLearns, onceCaught, parseCsv, stepTimes, type Rule } from "./reports";
+import type { Approach } from "./names";
+import { REPORTS, bigger, levels, liveShare, liveVisits, networkCost, networkDay, networkLearns, onceCaught, otherTime, parseCsv, rightAnswers, stepTimes, type Rule, type Speed } from "./reports";
 import { comparison } from "./results";
 
 describe("the saved reports", () => {
@@ -25,14 +26,19 @@ describe("the saved reports", () => {
     expect(onceCaught("friday", "DDoS")!).toBeLessThan(0.01);
   });
 
-  it("still say that every kind of drift costs the model that learned once far more than our pipeline", () => {
-    const kinds = driftKinds();
-    expect(kinds.map((k) => k.kind)).toEqual(["Sudden", "Gradual", "Incremental", "Recurring"]);
-    for (const { once, first } of kinds) {
-      expect(once.without - once.withDrift).toBeGreaterThan(0.1);
-      expect(first.without - first.withDrift).toBeLessThan(0.05);
+  it("still say what the section on other data says: ours keeps up with fast and slow drift, but saves no time there", () => {
+    for (const data of ["elec2", "occupancy"] as const) {
+      const right = (approach: Approach, speed: Speed | "none") => rightAnswers(data, approach, speed)!;
+      for (const speed of ["fast", "slow"] as const) {
+        expect(right("effort", speed)).toBeGreaterThan(right("effort", "none") - 0.03);
+        expect(right("joint", speed)).toBeGreaterThan(right("joint", "none") - 0.03);
+        expect(right("incremental", speed)).toBeLessThan(right("incremental", "none") - 0.04);
+        expect(right("static", speed)).toBeLessThan(right("static", "none") - 0.1);
+        expect(right("effort", speed)).toBeGreaterThan(right("incremental", speed));
+      }
+      expect(otherTime(data, "effort")!).toBeGreaterThan(0.95 * otherTime(data, "incremental")!);
     }
-    expect(driftKinds("nothing here")).toEqual([]);
+    expect(rightAnswers("occupancy", "effort", "none")!).toBeLessThan(rightAnswers("occupancy", "incremental", "none")!); // and says so
   });
 
   it("still say where the time goes: into preparing and learning, hardly into checking for drift", () => {

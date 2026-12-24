@@ -1,7 +1,6 @@
 /** The saved reports the story pages quote, read from research_testbed/reports when the app is built.
  *  No number on Home, Results or How it works is typed in, and none needs the server to be running. */
 
-import kindsText from "../../../docs/real_data_drift_results.md?raw";
 import checks from "../../../research_testbed/reports/checks/tables/checks.csv?raw";
 import deep from "../../../research_testbed/reports/deep/tables/heldout.csv?raw";
 import network from "../../../research_testbed/reports/deep/tables/live_network.csv?raw";
@@ -16,6 +15,8 @@ import minutes from "../../../research_testbed/reports/live/tables/learning_minu
 import onceTypes from "../../../research_testbed/reports/learn_once/tables/attack_types.csv?raw";
 import once from "../../../research_testbed/reports/learn_once/tables/settings.csv?raw";
 import second from "../../../research_testbed/reports/second_computer/tables/settings.csv?raw";
+import otherScores from "../../../research_testbed/reports/slow_drift/tables/scores.csv?raw";
+import otherTimes from "../../../research_testbed/reports/slow_drift/tables/time.csv?raw";
 import week from "../../../research_testbed/reports/phase2/tables/settings.csv?raw";
 import type { Approach } from "./names";
 import { num, type Row } from "./results";
@@ -33,6 +34,8 @@ export const REPORTS = {
   second: parseCsv(second),
   effort: parseCsv(effort),
   week: parseCsv(week),
+  otherScores: parseCsv(otherScores),
+  otherTimes: parseCsv(otherTimes),
   checks: parseCsv(checks),
   live: parseCsv(live),
   minutes: parseCsv(minutes),
@@ -104,23 +107,19 @@ export function onceCaught(day: string, attack?: string): number | null {
   return rows.length ? sum("flagged") / sum("connections") : null;
 }
 
-/** Right answers (0-1) once a drift was complete, and in the same rows without the added drift. */
-export type AfterDrift = { withDrift: number; without: number };
-export type DriftKind = { kind: string; once: AfterDrift; first: AfterDrift };
+/** The two small datasets that have nothing to do with networks, and drift that comes at once or over 2,000 rows. */
+export type OtherData = "elec2" | "occupancy";
+export type Speed = "fast" | "slow";
+const SPEED: Record<Speed, string[]> = { fast: ["sudden"], slow: ["gradual", "incremental"] };
 
-/** The four kinds of drift, added to real electricity data: the model that learned once, and the first version of our pipeline. */
-export function driftKinds(text = kindsText): DriftKind[] {
-  const electricity = text.slice(text.indexOf("## Electricity"), text.indexOf("## Room occupancy"));
-  const after = (section: string, method: string): AfterDrift | null => {
-    const cell = section.split("\n").find((line) => line.startsWith(`| ${method} |`))?.split("|")[4] ?? "";
-    const found = /([\d.]+) \(([\d.]+)\)/.exec(cell);
-    return found ? { withDrift: Number(found[1]) / 100, without: Number(found[2]) / 100 } : null;
-  };
-  return electricity.split("\n### ").slice(1).flatMap((section) => {
-    const once = after(section, "Static (train once)"), first = after(section, "Adaptive pipeline");
-    return once && first ? [{ kind: /^\w+/.exec(section)![0], once, first }] : [];
-  });
+/** Share of right answers (0-1) once a drift was complete, or in the same rows without one: mean of all positions. */
+export function rightAnswers(data: OtherData, approach: Approach, speed: Speed | "none"): number | null {
+  const rows = REPORTS.otherScores.filter((r) => r.data === data && r.approach === approach && r.window === "after");
+  return speed === "none" ? mean(rows, "without") : mean(rows.filter((r) => SPEED[speed].includes(r.drift)), "with_drift");
 }
+
+/** Computing time per row on that data, µs. */
+export const otherTime = (data: OtherData, approach: Approach): number | null => mean(REPORTS.otherTimes.filter((r) => r.data === data && r.approach === approach), "us");
 
 export type Levels = { low: number; medium: number; full: number };
 
