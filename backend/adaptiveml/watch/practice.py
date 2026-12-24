@@ -113,6 +113,7 @@ class Website:
 
     @staticmethod
     def _answer(method: str, path: str, body: bytes) -> tuple[str, str, bytes]:
+        path = path.split("?")[0]
         if method == "POST" and path == "/login":
             form = parse_qs(body.decode("utf-8", "replace"))
             user, password = (form.get(k, [""])[0] for k in ("user", "password"))
@@ -175,18 +176,26 @@ async def _visit(source: str, steps: list[tuple[str, str, dict | int | None, flo
 
 def _plan(rng: random.Random) -> list[tuple[str, str, dict | int | None, float]]:
     """What a visitor does this time: a glance, some reading, a login, or a download. Or nothing at all:
-    browsers open spare connections in case they need them, and close them unused."""
+    browsers open spare connections in case they need them, and close them unused.
+
+    Ordinary people also mistype a password, and browsers ask for a site icon that is not there. If only
+    attackers ever got those answers, a detector could learn that instead of learning what an attack is."""
     page = lambda pause: ("GET", rng.choice(list(PAGES)), None, pause)  # noqa: E731
     kind = rng.choices(("glance", "read", "login", "download", "spare"), (4, 4, 1, 2, 1))[0]
     if kind == "spare":
         return []
+    icon = [("GET", "/favicon.ico", None, rng.uniform(0, 0.05))] if rng.random() < 0.15 else []
     if kind == "glance":
-        return [page(0)]
+        return [page(0), *icon]
     if kind == "read":
-        return [page(0 if k == 0 else rng.uniform(0.1, 1.6)) for k in range(rng.randint(2, 6))]
+        return [page(0), *icon, *(page(rng.uniform(0.1, 1.6)) for _ in range(rng.randint(1, 5)))]
     if kind == "login":
         user = rng.choice(list(USERS))
-        return [page(0), ("POST", "/login", {"user": user, "password": USERS[user]}, rng.uniform(1, 3)), page(rng.uniform(0.3, 1.5))]
+        right = ("POST", "/login", {"user": user, "password": USERS[user]}, rng.uniform(1, 3))
+        slip = [("POST", "/login", _wrong_password(rng), rng.uniform(0, 2))] if rng.random() < 0.4 else []
+        if slip and rng.random() < 0.5:  # and gives up, or tries again on a new connection
+            return slip
+        return [page(0), *slip, right, page(rng.uniform(0.3, 1.5))]
     return [page(0), ("GET", f"/notes/week-{rng.randint(1, 14)}.pdf", None, rng.uniform(0.2, 1.2))]
 
 

@@ -2,9 +2,20 @@
 import asyncio
 import random
 
+from urllib.parse import urlencode
+
 import pytest
 
 from adaptiveml.watch import practice
+
+
+def test_one_attack_connection_looks_like_an_ordinary_one():
+    """Everything an attacker is answered, some visitor is answered too. Only the crowd tells them apart."""
+    rng, answer = random.Random(3), practice.Website._answer
+    visitors = {answer(m, path, urlencode(send).encode() if isinstance(send, dict) else b"")
+                for _ in range(600) for m, path, send, _ in practice._plan(rng)}
+    assert answer("POST", "/login", urlencode(practice._wrong_password(rng)).encode()) in visitors
+    assert answer("GET", "/?123456789", b"") in visitors
 
 
 @pytest.fixture(autouse=True)
@@ -71,7 +82,8 @@ def test_every_plan_a_visitor_can_make_is_answered():
     kinds = {(len(p), bool(p) and p[-1][1].startswith("/notes/")) for p in plans}
     assert (0, False) in kinds  # a spare connection that is never used
     assert len(kinds) > 4
-    assert all(practice.Website._answer(m, path, b"")[0][:3] in ("200", "401") for p in plans for m, path, _, _ in p)
+    answers = [practice.Website._answer(m, path, urlencode(send).encode() if isinstance(send, dict) else b"")[0][:3] for p in plans for m, path, send, _ in p]
+    assert set(answers) == {"200", "401", "404"} and answers.count("200") > 0.85 * len(answers)
 
 
 @pytest.mark.parametrize(("kind", "tried"), [("scan", 40), ("guess", 12), ("flood", 20), ("backup", 5)])
