@@ -84,6 +84,7 @@ describe("words follow the numbers", () => {
     expect(story(demo, demo.tracks, 5).title).toBe("An attack they all know");
     expect(story(demo, demo.tracks, at("quiet", 40)).title).toBe("Normal traffic");
     expect(story(demo, demo.tracks, at("new", 2)).text).toContain("None of the three has seen one");
+    expect(story(demo, demo.tracks, at("new", 2)).title).toContain("Concept drift");
     expect(story(demo, demo.tracks, at("new", 60)).text).toMatch(/has missed [\d,]+ of [\d,]+ attack connections/);
   });
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { REPORTS, bigger, levels, liveShare, liveVisits, networkCost, networkDay, networkLearns, onceCaught, parseCsv, type Rule } from "./reports";
+import { REPORTS, bigger, levels, liveShare, liveVisits, networkCost, networkDay, networkLearns, onceCaught, parseCsv, stepTimes, type Rule } from "./reports";
 import { comparison } from "./results";
 
 describe("the saved reports", () => {
@@ -17,6 +17,21 @@ describe("the saved reports", () => {
     expect(sides.joint!.us!).toBeGreaterThan(limitUs);
     expect(sides.incremental.us!).toBeGreaterThan(limitUs);
     expect(Math.abs(sides.effort.caught - sides.joint!.caught)).toBeLessThan(0.005);
+  });
+
+  it("still say what How it works says about drift: the same frozen model fails, works and fails again", () => {
+    expect(onceCaught("thursday", "Infiltration - Portscan")!).toBeLessThan(0.01);
+    expect(onceCaught("friday", "Portscan")!).toBeGreaterThan(0.99);
+    expect(onceCaught("friday", "DDoS")!).toBeLessThan(0.01);
+  });
+
+  it("still say where the time goes: into preparing and learning, hardly into checking for drift", () => {
+    const everything = stepTimes("incremental")!, rules = stepTimes("joint")!, ours = stepTimes("effort")!;
+    expect((everything.prepare + everything.learn) / everything.total).toBeGreaterThan(0.9);
+    expect(rules.drift / rules.total).toBeLessThan(0.02);
+    expect(ours.prepare + ours.learn).toBeLessThan(0.6 * (rules.prepare + rules.learn)); // where ours saves
+    expect(everything.total).toBeCloseTo(everything.prepare + everything.guess + everything.learn + everything.check, 6);
+    expect(stepTimes("static")).toBeNull();
   });
 
   it("still say that a second computer agrees: about the same saving, and the same mistakes by ours", () => {

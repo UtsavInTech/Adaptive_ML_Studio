@@ -140,8 +140,8 @@ export function headline(state: WatchState): Now {
   const { phase } = state;
   if (phase === "idle") {
     return {
-      title: "Watch it work on this laptop, right now",
-      text: "A small college website runs inside this laptop, with twelve visitors. The detector reads their real network traffic. You launch a safe practice attack, and it has to notice.",
+      title: "The same idea, live on this laptop",
+      text: "A small college website runs inside this laptop, with twelve visitors. The detector reads their real network traffic. You launch a safe practice attack. For the detector that is a drift, and nobody tells it the right answer.",
     };
   }
   if (phase === "permission") return { title: "Windows is asking for your permission", text: "Click Yes in its box. If you cannot see one, look for a flashing shield in the taskbar. The detector reads only this practice network, and never the content of what is sent." };

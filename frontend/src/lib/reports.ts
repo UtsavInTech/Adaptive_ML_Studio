@@ -15,6 +15,7 @@ import onceTypes from "../../../research_testbed/reports/learn_once/tables/attac
 import once from "../../../research_testbed/reports/learn_once/tables/settings.csv?raw";
 import second from "../../../research_testbed/reports/second_computer/tables/settings.csv?raw";
 import week from "../../../research_testbed/reports/phase2/tables/settings.csv?raw";
+import type { Approach } from "./names";
 import { num, type Row } from "./results";
 
 /** Our report tables hold plain numbers and names, never quotes or commas inside a cell. */
@@ -39,6 +40,20 @@ export const REPORTS = {
   network: parseCsv(network),
   networkTime: parseCsv(networkTime),
 };
+
+/** The pipeline's steps in the four groups that matter, and the report's columns for each. */
+export const STEP_COLUMNS = { prepare: ["C_pre", "C_fs"], guess: ["C_inf"], learn: ["C_upd", "C_ret"], check: ["C_drift", "C_ctrl"] } as const;
+export type Step = keyof typeof STEP_COLUMNS;
+export type StepTimes = Record<Step, number> & { total: number; /** The check for drift alone, without deciding what to do. */ drift: number };
+
+/** Computing time per connection by step, µs: 300,000 connections of Wednesday, small device. */
+export function stepTimes(method: Approach): StepTimes | null {
+  const row = REPORTS.effort.find((r) => r.setting === "core" && r.method === method && r.tier === "small_sim");
+  if (!row) return null;
+  const sum = (keys: readonly string[]) => keys.reduce((total, key) => total + (num(row[key]) ?? 0), 0);
+  const [prepare, guess, learn, check] = (["prepare", "guess", "learn", "check"] as const).map((step) => sum(STEP_COLUMNS[step]));
+  return { prepare, guess, learn, check, total: prepare + guess + learn + check, drift: sum(["C_drift"]) };
+}
 
 /** One line of the live report: a detector, a kind of traffic, the first or second time it came. */
 export function liveShare(detector: string, traffic: string, time: 1 | 2): number | null {

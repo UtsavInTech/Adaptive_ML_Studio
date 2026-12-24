@@ -40,7 +40,7 @@ suite("what a question says", () => {
 suite("the headline follows the run", () => {
   const title = (s: Partial<WatchState>) => headline(state(s)).title;
   test("before it watches", () => {
-    expect(title({ phase: "idle" })).toContain("right now");
+    expect(title({ phase: "idle" })).toContain("live on this laptop");
     expect(title({ phase: "permission" })).toContain("permission");
     expect(headline(state({ phase: "learning", learning: { done: 120, of: 300 } })).text).toContain("120 seen so far");
     expect(headline(state({ phase: "failed", message: "The answer was No." })).text).toBe("The answer was No.");

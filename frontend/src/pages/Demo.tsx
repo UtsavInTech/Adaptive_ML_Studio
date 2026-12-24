@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import recording from "../demo/friday.json";
+import { usePlayback } from "../demo/playback";
 import Stage, { StageKey } from "../demo/Stage";
 import {
   DETECTORS, blocksReady, clockAt, emptyTracks, learningStory, percent, share, story, stretches, totals, tracksFromBlocks, verdict,
@@ -37,8 +38,6 @@ export default function Demo() {
   useLive();
   const mine = isDemoRun();
   const [source, setSource] = useState<Source | null>(mine ? "live" : null);
-  const [shown, setShown] = useState(mine && store.final ? TOTAL : 0);
-  const [playing, setPlaying] = useState(mine && store.active);
   const [speed, setSpeed] = useState(1);
   const [starting, setStarting] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -49,15 +48,6 @@ export default function Demo() {
     if (online) api.datasets().then((all) => setHasData(!!all.find((d) => d.id === "cicids2017")?.available)).catch(() => setHasData(null));
   }, [online]);
 
-  // After a page reload the last run arrives from the server a moment later.
-  useEffect(() => {
-    if (source === null && mine && (store.active || store.final)) {
-      setSource("live");
-      setShown(store.active ? 0 : TOTAL);
-      setPlaying(store.active);
-    }
-  }, [source, mine, store.active, !!store.final]);
-
   const received = store.status.sample;
   // The store adds blocks to the same lists, and the last ones come after the run reports its last
   // row, so what has to be watched is how many blocks there are.
@@ -67,24 +57,22 @@ export default function Demo() {
     [source, mine, store.blocks, arrived],
   );
   const ready = blocksReady(tracks);
+  const { shown, setShown, playing, setPlaying } = usePlayback(ready, BLOCKS_PER_SECOND * speed, mine && store.final ? TOTAL : 0, mine && store.active);
+
+  // After a page reload the last run arrives from the server a moment later.
+  useEffect(() => {
+    if (source === null && mine && (store.active || store.final)) {
+      setSource("live");
+      setShown(store.active ? 0 : TOTAL);
+      setPlaying(store.active);
+    }
+  }, [source, mine, store.active, !!store.final]);
+
   const finished = source !== null && shown >= TOTAL;
   const failed = source === "live" && mine && !!store.error;
   const cutShort = source === "live" && mine && !store.active && !!store.final && ready < TOTAL && shown >= ready;
   const learning = source === "live" && ready === 0 && !finished && !problem && !failed && !cutShort;
 
-  useEffect(() => {
-    if (!playing || ready === 0) return;
-    let frame = 0;
-    let last = performance.now();
-    const step = (now: number) => {
-      const seconds = Math.min(0.25, (now - last) / 1000); // a hidden tab does not jump ahead
-      last = now;
-      setShown((value) => Math.min(ready, value + seconds * BLOCKS_PER_SECOND * speed));
-      frame = requestAnimationFrame(step);
-    };
-    frame = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(frame);
-  }, [playing, ready, speed]);
   useEffect(() => { if (finished) setPlaying(false); }, [finished]);
 
   const play = (next: Source) => {
@@ -122,7 +110,7 @@ export default function Demo() {
   const time = clockAt(demo.clock, source === null ? WARMUP : learning ? Math.min(received, WARMUP) : Math.min(row, demo.config.stream.length - 1));
 
   const now: Story = source === null
-    ? { title: "Three detectors, the same traffic", text: "This is Friday afternoon on a research network, recorded in 2017. Before the hour is out, an attack that none of the three has seen will begin." }
+    ? { title: "Three models, one drift", text: "This is Friday afternoon on a research network, recorded in 2017. Before the hour is out, an attack that none of the three has seen will begin." }
     : failed || cutShort
       ? { title: "The run stopped early", text: ready > 0 ? "What was measured up to that point is shown. Start it again, or play the recording." : "Nothing was measured. Start it again, or play the recording." }
       : finished ? verdict(demo, tracks) : learning ? learningStory(WARMUP) : story(demo, tracks, Math.max(1, Math.floor(shown)));
@@ -186,18 +174,18 @@ export default function Demo() {
         <div>
           <h2>What you are looking at</h2>
           <p>
-            Every moment, connections arrive: someone opens a web page, sends a file, or attacks a server. Each detector says
+            Every moment, connections arrive: someone opens a web page, sends a file, or attacks a server. Each model says
             “normal” or “attack” for each one, before it is told the right answer.
           </p>
           <p>
             All three first learn from the same 12,000 connections, with a port scan going on among them. Then the first one stops
-            learning, like a detector that is trained once and installed. The other two carry on.
+            learning, like a model that is trained once and installed. The other two carry on.
           </p>
         </div>
         <div>
           <h2>What to watch for</h2>
           <p>
-            <strong>At 15:56</strong> the red starts. A flood of a kind none of them has seen begins, and the detector that stopped
+            <strong>At 15:56</strong> the red starts. A flood of a kind none of them has seen begins: concept drift. The model that stopped
             learning misses much of it.
           </p>
           <p>
@@ -212,7 +200,7 @@ export default function Demo() {
           <summary>The same numbers as a table</summary>
           <div className="scroll">
             <table className="plain">
-              <thead><tr><th>Stretch of traffic</th><th>Detector</th><th>Attacks</th><th>Caught</th><th>Missed</th><th>False alarms</th><th>Time per connection</th></tr></thead>
+              <thead><tr><th>Stretch of traffic</th><th>Model</th><th>Attacks</th><th>Caught</th><th>Missed</th><th>False alarms</th><th>Time per connection</th></tr></thead>
               <tbody>
                 {STRETCHES.flatMap((phase) => DETECTORS.map((d) => {
                   const to = Math.min(Math.floor(shown), phase.end);
@@ -220,7 +208,7 @@ export default function Demo() {
                   if (to <= phase.first) return null;
                   return (
                     <tr key={phase.key + d}>
-                      <td>{phase.key === "known" ? "Known attack" : phase.key === "quiet" ? "Normal traffic" : "New attack"}</td>
+                      <td>{phase.key === "known" ? "Known attack" : phase.key === "quiet" ? "Normal traffic" : "Drift: new attack"}</td>
                       <th scope="row">{APPROACHES[d].name}</th>
                       <td>{count(t.attacks)}</td><td>{percent(share(t.caught, t.attacks))}</td><td>{count(t.missed)}</td><td>{count(t.falseAlarms)}</td>
                       <td>{t.us == null ? "—" : `${Math.round(t.us)} µs`}</td>

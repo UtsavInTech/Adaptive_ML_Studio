@@ -120,7 +120,13 @@ html.present { font-size: 118%; }
 .switch button[aria-pressed="true"] small { color: inherit; font-weight: 400; opacity: 0.8; }
 
 /* ---------------------------------------------------------------- the lanes */
+.stage-figure { scroll-margin-top: 5rem; }
 .stage-figure figcaption { display: grid; gap: 0.25rem; }
+.drift-figure figcaption { min-height: 7.25rem; align-content: start; }
+.story .drift-figure figcaption p { max-width: 56rem; }
+.drift-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.5rem; margin-top: 0.9rem; }
+.drift-foot .btn { min-width: 11.5rem; justify-content: center; }
+.drift-foot .stage-key { margin: 0; }
 .stage-box { position: relative; margin-top: 1.25rem; padding: 1rem 1.25rem 0.9rem; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; }
 .stage { position: relative; --name: 11.5rem; --score: 8.25rem; }
 .stage-phases { margin: 0 var(--score) 0.5rem var(--name); display: flex; font-size: 0.8125rem; }
@@ -269,6 +275,8 @@ html.present { font-size: 118%; }
 .late .meter-cell { min-height: 1.6rem; }
 .late.three, .late.bigger { max-width: none; }
 .late.three th, .late.three td, .late.bigger th, .late.bigger td { padding-right: 1.5rem; }
+.late.answers th, .late.answers td { width: 33%; }
+.late.answers b { color: var(--ours-text); font-weight: 600; }
 .late .number { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .late .effort th { color: var(--ours-text); font-weight: 600; }
 .meter-cell.static .fill { background: var(--once); }
@@ -276,6 +284,7 @@ html.present { font-size: 118%; }
 
 /* ---------------------------------------------------------------- how it works, advanced */
 .loop { margin: 1.25rem 0 0; padding: 0; list-style: none; counter-reset: loop; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; }
+.loop.five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .loop li { counter-increment: loop; padding: 0.9rem 1.5rem 0 0; border-top: 2px solid var(--text); position: relative; }
 .loop li:not(:last-child)::after { content: ""; position: absolute; right: 0.75rem; top: -0.32rem; width: 0.5rem; height: 0.5rem; border-top: 2px solid var(--text); border-right: 2px solid var(--text); transform: rotate(45deg); }
 .loop strong::before { content: counter(loop) ". "; }
@@ -286,6 +295,8 @@ html.present { font-size: 118%; }
 .dial tbody th { font-weight: 600; font-size: 1.0625rem; color: var(--text); width: 7rem; }
 .dial td:last-child { width: 32%; padding-right: 0; }
 .dial .fill { background: var(--ours); }
+.dial.rules { max-width: 56rem; }
+.dial.rules th, .dial.rules td { padding-top: 0.6rem; padding-bottom: 0.6rem; }
 .words { margin: 1rem 0 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 4rem; }
 .words div { padding: 0.75rem 0; border-top: 1px solid var(--border); }
 .words dt { font-weight: 600; color: var(--text); }
@@ -315,7 +326,7 @@ html.present { font-size: 118%; }
   .story { padding: 1.75rem 1rem 3rem; }
   .story > section, .story > figure { margin-top: 3rem; }
   .split, .words, .did, .did.four { grid-template-columns: minmax(0, 1fr); }
-  .loop { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 1.5rem; }
+  .loop, .loop.five { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 1.5rem; }
   .demo-head { grid-template-columns: minmax(0, 1fr); }
   .demo-side { display: flex; align-items: center; justify-content: space-between; }
   .demo-clock { text-align: left; }
@@ -350,8 +361,8 @@ html.present { font-size: 118%; }
   .late thead { display: none; }
   .late tbody th { padding: 0.8rem 0 0; font-weight: 600; }
   .late td { border: 0; padding: 0.4rem 0 0; }
-  .late:not(.three, .bigger) td:first-of-type::before { content: "Thursday"; font-size: 0.8125rem; color: var(--muted); }
-  .late:not(.three, .bigger) td:last-of-type::before { content: "Friday"; font-size: 0.8125rem; color: var(--muted); }
+  .late.two-days td:first-of-type::before { content: "Thursday"; font-size: 0.8125rem; color: var(--muted); }
+  .late.two-days td:last-of-type::before { content: "Friday"; font-size: 0.8125rem; color: var(--muted); }
   .late.three td::before { content: attr(data-label); font-size: 0.8125rem; color: var(--muted); }
   .late.bigger { display: table; min-width: 44rem; }
   .late.bigger thead { display: table-header-group; }

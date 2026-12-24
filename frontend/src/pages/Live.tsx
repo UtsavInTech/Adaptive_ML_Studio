@@ -1,4 +1,4 @@
-/** Change playground (Advanced): made-up or small real data, a change you control, two detectors.
+/** Drift playground (Advanced): made-up or small real data, a change you control, two detectors.
  *
  *  The screen is ordered by the question a viewer asks next, not by the structure of the engine:
  *  what is happening now → what did the model do about it → how well is it predicting → what does
@@ -366,7 +366,7 @@ export default function Live() {
   return (
     <div className="page">
       <header className="lab-heading">
-        <h1>Change playground</h1>
+        <h1>Drift playground</h1>
         <p>Two detectors read the same data, row by row. One learned once and stopped. The other is our first adaptive version. Change the data while they run and watch how each one copes. The data is made up, so the moment of the change is known exactly.</p>
       </header>
       {store.job?.status === "running" && <p className="banner">An experiment is running. Wait for it to finish before starting a replay.</p>}

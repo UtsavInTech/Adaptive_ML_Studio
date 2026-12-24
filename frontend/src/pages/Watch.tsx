@@ -1,4 +1,4 @@
-/** Live: the detector on this laptop, on real network traffic, now. A practice network runs inside the
+/** Live demo, the end of the story: our idea on this laptop, on real network traffic, now. A practice network runs inside the
  *  laptop; the person launches safe attacks on it and answers the detector's questions. On a computer that
  *  cannot read traffic, the same page plays a recorded session. */
 
@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import NextLink from "../components/NextLink";
 import { watchActions } from "../lib/api";
 import { store, useLive } from "../lib/live";
+import { HowItLearns, LiveResults, NoAnswers } from "../watch/Evidence";
 import Lanes, { LanesKey } from "../watch/Lanes";
 import data from "../watch/recorded.json";
 import { stateAt, type Recorded } from "../watch/recorded";
@@ -129,6 +130,10 @@ export default function Watch() {
           </div>
         </>
       )}
+
+      <HowItLearns />
+      <LiveResults />
+      <NoAnswers />
 
       <NextLink from="watch" />
     </div>

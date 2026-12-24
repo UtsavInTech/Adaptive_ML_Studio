@@ -1,11 +1,11 @@
 /** What each approach is called, everywhere in the app. The first four are the story: three ways to
- *  run a detector, plus the rules our review paper proposed. The names say what the approach does, so
+ *  live with drift, plus the rules our review paper proposed. The names say what the approach does, so
  *  nobody has to remember a label. */
 
 export const APPROACHES = {
   static: { name: "Learn once", said: "Trained on earlier traffic, then never updated" },
   incremental: { name: "Learn from everything", said: "Full effort on every connection" },
-  joint: { name: "Rules from our review paper", said: "Full effort, plus five rules for reacting to change" },
+  joint: { name: "Rules from our review paper", said: "Full effort, plus five rules for reacting to drift" },
   effort: { name: "Ours", said: "Full effort only when something changes" },
 } as const;
 

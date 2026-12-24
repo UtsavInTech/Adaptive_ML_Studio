@@ -138,7 +138,7 @@ export default function Stage({ demo, tracks, shown, full = false, onSeek }: Pro
       <div className="stage-phases" aria-hidden="true">
         {parts.map((phase) => (
           <span key={phase.key} className={`${phase.key}${shown > phase.first ? " reached" : ""}`} style={{ flexGrow: phase.end - phase.first }}>
-            {phase.key === "known" ? "Known attack" : phase.key === "quiet" ? "Normal traffic" : `New attack: ${phase.attack}`}
+            {phase.key === "known" ? "Known attack" : phase.key === "quiet" ? "Normal traffic" : `Drift: a new attack, ${phase.attack}`}
           </span>
         ))}
       </div>

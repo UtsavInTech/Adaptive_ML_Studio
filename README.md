@@ -210,7 +210,7 @@ Then open <http://localhost:5173>.
 ## Datasets
 
 - **CIC-IDS2017, corrected version** (Liu et al., 2022): 2,099,976 connections over five days, 83 measurements each, with dated attacks. All main results use it.
-- **SEA concepts**: made-up data in which the change happens at a known row, for the *Change playground*. How the change is placed is in [docs/stage4_feasibility.md](docs/stage4_feasibility.md).
+- **SEA concepts**: made-up data in which the change happens at a known row, for the *Drift playground*. How the change is placed is in [docs/stage4_feasibility.md](docs/stage4_feasibility.md).
 - **ELEC2 and UCI room occupancy**: two small real datasets for *Compare methods*. Restore them with `scripts/prepare_kaggle.py`; see [data/README.md](data/README.md).
 
 ## Experiment configuration

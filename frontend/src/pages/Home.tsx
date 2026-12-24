@@ -1,74 +1,56 @@
-/** Home: what the project is, in the time it takes to read one screen. The picture is a recorded live
- *  session on our laptop and the table is read from the saved reports; nothing here is an illustration. */
+/** Home: the problem, our answer and the evidence, in the time it takes to read one page. The picture is a
+ *  recorded afternoon and every number is read from the saved reports; nothing here is an illustration. */
+
+import { useState } from "react";
 
 import ComparisonTable from "../components/ComparisonTable";
 import NextLink from "../components/NextLink";
-import { REPORTS } from "../lib/reports";
+import DriftFigure from "../demo/DriftFigure";
+import { REPORTS, stepTimes } from "../lib/reports";
 import { comparison, lessTime, limitWords, percent } from "../lib/results";
 import { href } from "../lib/router";
-import Lanes, { LanesKey } from "../watch/Lanes";
-import data from "../watch/recorded.json";
-import { stateAt, type Recorded } from "../watch/recorded";
-import { percent as share, type WatchEvent } from "../watch/story";
-
-const recording = data as unknown as Recorded;
-/** The learning, and everything that happened for the first time: up to just before the first repeat. */
-const again = recording.events.find((e, i) => recording.events.slice(0, i).some((x) => x.kind === e.kind));
-const PICTURE = stateAt(recording, Math.min(179, (again?.from ?? 180) - 1));
-const first = (kind: string): WatchEvent => stateAt(recording, recording.seconds).events!.find((e) => e.kind === kind)!;
-const day = new Date(recording.recorded.utc).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
 export default function Home() {
   const small = comparison(REPORTS.heldout, REPORTS.once, "small_sim");
-  const guess = first("guess"), flood = first("flood");
-  const missed = guess.seen + flood.seen - (guess.once.attack ?? 0) - (flood.once.attack ?? 0);
+  const everything = stepTimes("incremental"), rules = stepTimes("joint");
+  const [asked, setAsked] = useState(0);
   return (
     <div className="story home">
       <header className="opening">
-        <h1>A cyber-attack detector that keeps learning, on a device too small to learn all the time</h1>
+        <h1>A model that keeps up with concept drift, on a device too small to learn all the time</h1>
         <div>
           <p className="lead">
-            Attacks change. A detector that learned once misses the new ones. A detector that learns from every connection
-            needs more computing time than a small device has. Ours works hard only when something changes.
+            Real data keeps changing. This is called concept drift, and it makes a trained model wrong. Learning from everything keeps the
+            model right, but needs more computing time than a small device has. Ours works hard only when something changes.
           </p>
           <p className="actions">
-            <a className="btn primary lg" href={href({ page: "watch" })}>Watch it live on this laptop</a>
+            <button type="button" className="btn primary lg" onClick={() => setAsked(asked + 1)}>See drift happen</button>
             <a className="btn lg" href={href({ page: "results" })}>See the results</a>
           </p>
         </div>
       </header>
 
-      <figure className="stage-figure">
-        <figcaption>
-          <h2>On our laptop: the same real traffic, two detectors</h2>
-          <p>
-            Both are deep networks of the same size. The first studied 2.1 million recorded connections and then stopped learning. It
-            missed {share(missed, guess.seen + flood.seen)} of the password guessing and the flood. Ours had watched this laptop for less than a minute, and asked a person when it was unsure.
-          </p>
-        </figcaption>
-        <div className="stage-box"><Lanes state={PICTURE} /></div>
-        <LanesKey />
-        <p className="small">Recorded on {day}. The attacks were our own and could not leave the laptop.</p>
-      </figure>
+      <DriftFigure asked={asked} />
 
       {small && (
         <section>
-          <h2>Three ways to run a detector</h2>
+          <h2>Three ways to live with drift</h2>
           <p className="intro">
-            Measured over two full days of traffic. Only ours both catches the attacks and stays inside what a small device can do.
+            Measured over two full days, each with attacks that the days before did not have. Only ours both keeps up and stays inside the time a
+            small device has.
           </p>
           <ComparisonTable data={small} order={["static", "incremental", "effort"]} />
         </section>
       )}
 
-      {small?.sides.joint && (
+      {small?.sides.joint && everything && rules && (
         <section>
           <h2>What we did</h2>
           <ol className="did four">
-            <li><strong>We started from our own review paper.</strong> It proposed five rules for detectors that must adapt on small devices, and said they were still untested.</li>
-            <li><strong>We tested the rules</strong> on 2.1 million recorded connections. They caught {percent(small.sides.joint.caught)} of the attacks, but needed {limitWords(small.sides.joint.us!, small.limitUs).replace(" over the limit", "")} more time than the device allows.</li>
-            <li><strong>We designed our own controller.</strong> It caught {percent(small.sides.effort.caught)} with {lessTime(small.sides.effort.us!, small.sides.joint.us!)} computing time than the rules.</li>
-            <li><strong>We took it off the recording.</strong> It now reads real network traffic on a laptop, with a neural network that learns by the same idea. Nobody gives it the right answers there, so it asks a person about what is new.</li>
+            <li><strong>We reviewed the research.</strong> Our review paper compared 20 studies. None of them reports what every step of such a system costs. The paper proposed five rules for adapting on a small device, still untested.</li>
+            <li><strong>We built it and tested the rules</strong> on recorded network traffic. They kept up with drift, but needed {limitWords(small.sides.joint.us!, small.limitUs).replace(" over the limit", "")} more time than the device allows.</li>
+            <li><strong>We measured every step.</strong> Preparing the data and learning take {percent((everything.prepare + everything.learn) / everything.total, 0)} of the time. Checking for drift takes about {percent(rules.drift / rules.total, 0)}.</li>
+            <li><strong>We designed our own controller.</strong> It decides how much work each piece of data gets. It caught {percent(small.sides.effort.caught)} of the attacks, like the rules, with {lessTime(small.sides.effort.us!, small.sides.joint.us!)} computing time.</li>
           </ol>
         </section>
       )}
@@ -76,9 +58,10 @@ export default function Home() {
       <section>
         <h2>What it cannot do yet</h2>
         <ul className="limits-list">
-          <li><strong>Work without a person.</strong> On the recorded days it is told the right answer after each guess. Live, somebody has to answer its questions, and one wrong answer can let many attacks through before it asks again.</li>
-          <li><strong>Prove itself on a real network.</strong> Live, it has only watched a practice network inside one laptop, with programs as visitors. No college or company network has used it, and no router or Raspberry Pi has run it.</li>
-          <li><strong>Catch attacks that are slow or rare.</strong> One wrong password every few seconds looks like an ordinary visitor. In the recorded week it mostly misses the kinds with fewer than about 100 connections.</li>
+          <li><strong>Prove itself on a real small device.</strong> The time limit is imitated on a laptop. Energy was not measured.</li>
+          <li><strong>Work without the right answers.</strong> In the tests it is told the right answer after each guess. On a live network nobody tells it, so our live demo has to ask a person.</li>
+          <li><strong>Speak for all data.</strong> Network attacks are our example of drift. The main results come from one recorded network.</li>
+          <li><strong>Catch what is very rare.</strong> It mostly misses the kinds of attack with fewer than about 100 connections in the week.</li>
         </ul>
       </section>
 

@@ -1,4 +1,4 @@
-/** The Replay page's logic: what each detector had caught, missed and spent by any moment of the run,
+/** The recorded afternoon's logic: what each detector had caught, missed and spent by any moment of the run,
  *  and the sentences that describe it. Pure functions over counts per block of connections, so the
  *  live run and the recording are shown by the same code and every sentence follows the numbers. */
 
@@ -147,7 +147,7 @@ export function story(demo: DemoFile, tracks: Tracks, shown: number): Story {
     const every = [once, all, ours].every((t) => t.attacks === 0 || t.caught / t.attacks >= 0.95);
     return {
       title: "An attack they all know",
-      text: `The port scan goes on. ${every ? "All three have learned it, so all three catch it." : "All three have learned it."} From here on, the first detector stops learning.`,
+      text: `The port scan goes on. ${every ? "All three have learned it, so all three catch it." : "All three have learned it."} From here on, the first model stops learning.`,
     };
   }
   if (phase.key === "quiet") {
@@ -160,10 +160,10 @@ export function story(demo: DemoFile, tracks: Tracks, shown: number): Story {
     };
   }
   const opening = `${clockAt(demo.clock, phase.from)}. A DDoS begins: a flood of connections meant to knock a server over. None of the three has seen one.`;
-  if (once.attacks < 500) return { title: "A new attack", text: opening };
+  if (once.attacks < 500) return { title: "Concept drift: a new attack begins", text: opening };
   return {
-    title: "A new attack",
-    text: `The detector that stopped learning has missed ${count(once.missed)} of ${count(once.attacks)} attack connections. Ours has missed ${count(ours.missed)}.`,
+    title: "Concept drift: a new attack",
+    text: `The model that stopped learning has missed ${count(once.missed)} of ${count(once.attacks)} attack connections. Ours has missed ${count(ours.missed)}.`,
   };
 }
 
@@ -176,6 +176,6 @@ export function verdict(demo: DemoFile, tracks: Tracks): Story {
   const missed = share(once.missed, once.attacks);
   return {
     title: `Ours caught ${percent(share(ours.caught, ours.attacks))} of the attacks`,
-    text: `It used ${timeWords(ours.us ?? 1, all.us ?? 1)} learning from everything. Of the new attack, the detector that had stopped learning missed ${count(once.missed)} connections (${percent(missed)}). Ours missed ${count(oursNew.missed)}.`,
+    text: `It used ${timeWords(ours.us ?? 1, all.us ?? 1)} learning from everything. Of the new attack, the model that had stopped learning missed ${count(once.missed)} connections (${percent(missed)}). Ours missed ${count(oursNew.missed)}.`,
   };
 }

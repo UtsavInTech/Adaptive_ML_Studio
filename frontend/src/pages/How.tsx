@@ -1,43 +1,54 @@
-/** How it works, for someone who has never heard of machine learning on a stream. The technical
- *  reference (pages/Method.tsx) stays available under Advanced. */
+/** How it works: what drift is, the pipeline from our review paper, its five rules, and the controller we
+ *  designed. For someone who has never heard of learning on a stream. The technical reference
+ *  (pages/Method.tsx) stays available under Advanced. */
 
+import Meter from "../components/Meter";
 import NextLink from "../components/NextLink";
-import { levels, type Levels } from "../lib/reports";
-import { percent } from "../lib/results";
+import { REPORTS, levels, onceCaught, type Levels } from "../lib/reports";
+import { comparison, limitWords, percent } from "../lib/results";
 import { href } from "../lib/router";
 
-const LOOP = [
-  { title: "A connection arrives", text: "Someone opens a page, sends a file or attacks a server. We describe it with 83 measurements, such as how long it lasted and how much was sent." },
-  { title: "Guess", text: "The detector says “normal” or “attack” straight away." },
-  { title: "Check", text: "It is told the right answer and counts its mistake, if it made one." },
-  { title: "Learn", text: "It adjusts itself, so that it does better on the next one like it." },
+/** The same frozen model, three attacks: what drift does to it. */
+const DRIFTS = [
+  { came: "Thursday: a port scan", why: "The first one of the week", day: "thursday", attack: "Infiltration - Portscan" },
+  { came: "Friday: another port scan", why: "Similar to Thursday’s", day: "friday", attack: "Portscan" },
+  { came: "Friday: a DDoS", why: "New again", day: "friday", attack: "DDoS" },
+];
+
+const PIPELINE = [
+  { title: "Prepare", text: "A connection is described by 83 measurements, such as how long it lasted. They are brought to a common scale that follows the data." },
+  { title: "Select", text: "Only the measurements that help most go on. This is called online feature selection." },
+  { title: "Predict", text: "The model says “normal” or “attack” straight away." },
+  { title: "Check for drift", text: "It is told the right answer. An alarm watches whether its mistakes are rising." },
+  { title: "Learn", text: "The model adjusts itself. After a drift, a fresh one can take its place." },
+];
+
+const RULES = [
+  { name: "R1", when: "There is drift, and enough time and memory", does: "Adapt the model" },
+  { name: "R2", when: "There is drift, but time or memory is short", does: "Adapt in a lighter way" },
+  { name: "R3", when: "It takes too long", does: "Use fewer measurements, or a simpler model" },
+  { name: "R4", when: "Accuracy has fallen, and there is time", does: "Learn harder, or train again" },
+  { name: "R5", when: "Memory runs full", does: "Make the model smaller" },
 ];
 
 const LEVELS: { key: keyof Levels; name: string; when: string; does: string }[] = [
   { key: "low", name: "Low", when: "Its recent guesses were right and nothing is changing", does: "Learns from every hard connection, but from only 1 easy one in 20" },
   { key: "medium", name: "Medium", when: "A few mistakes, or some changes", does: "Learns from every hard connection, and from 1 easy one in 10" },
-  { key: "full", name: "Full", when: "Mistakes rise, or the traffic changes", does: "Learns from every connection" },
-];
-
-const LIVE = [
-  { title: "The first minute is normal", text: "Someone starts it at a quiet moment. From the first 250 connections it learns what ordinary traffic looks like on this network." },
-  { title: "Something new gathers", text: "One odd connection is nothing. When 15 come together that resemble nothing it knows, it stops and looks." },
-  { title: "It asks one question", text: "“One computer tried 15 doors in half a second, and all were refused. Is this an attack?” A person says yes or no." },
-  { title: "It learns from the answer", text: "It learns every connection of that kind, and practises ordinary ones along with them so that it does not forget those. Next time it needs no help." },
+  { key: "full", name: "Full", when: "Mistakes rise, or the data changes", does: "Learns from every connection" },
 ];
 
 const WORDS = [
-  { term: "Connection", text: "One conversation between two computers, from hello to goodbye. Opening a web page makes a few." },
-  { term: "Packet", text: "A connection travels in small pieces. The live detector keeps each piece’s size, time and addresses, never its content." },
-  { term: "Port", text: "A numbered door of a computer. A website usually answers at door 80. A port scan knocks on many doors to find an open one." },
-  { term: "Concept drift", text: "The traffic changes, so what the detector learned earlier no longer fits. A new kind of attack is one example." },
-  { term: "False alarm", text: "Normal traffic called an attack by mistake." },
-  { term: "Label", text: "The right answer for a connection: normal or attack." },
-  { term: "Hoeffding tree", text: "The detector in the recorded tests: a decision tree that learns from one example at a time, without storing old ones. A standard method." },
-  { term: "Neural network", text: "The detector on the Live page: layers of simple sums with 55,000 adjustable weights. After a mistake the weights move a little. Also a standard method." },
-  { term: "ADWIN", text: "An alarm that rings when the detector’s own mistakes start to rise. Also a standard method." },
-  { term: "Held-out days", text: "Days kept aside while building, and used only for the final test." },
+  { term: "Concept drift", text: "The data changes, so what the model learned earlier no longer fits. A new kind of attack is one example." },
+  { term: "Data stream", text: "Data that never ends and arrives piece by piece. A model on a stream has to learn as it goes." },
+  { term: "Latency", text: "The time one connection takes. We always count the learning too, not only the prediction." },
   { term: "Time limit, or budget", text: "How long the device may spend on one connection, on average." },
+  { term: "Incremental learning", text: "Learning from one new example at a time, without going back over all the old ones." },
+  { term: "ADWIN", text: "The drift alarm. It rings when the model’s own mistakes start to rise. A standard method." },
+  { term: "Hoeffding tree", text: "The model in our tests: a decision tree that learns from one example at a time. A standard method." },
+  { term: "Label", text: "The right answer for a connection: normal or attack." },
+  { term: "Held-out days", text: "Days kept aside while building, and used only for the final test." },
+  { term: "Connection", text: "One conversation between two computers, from hello to goodbye. Opening a web page makes a few." },
+  { term: "False alarm", text: "Normal traffic called an attack by mistake." },
   { term: "µs", text: "A microsecond: one millionth of a second." },
 ];
 
@@ -45,26 +56,71 @@ export default function How() {
   const days = (["thursday", "friday"] as const).map((day) => levels(day)).filter((l): l is Levels => !!l);
   const all = days.reduce((sum, l) => sum + l.low + l.medium + l.full, 0);
   const part = (key: keyof Levels) => (all ? days.reduce((sum, l) => sum + l[key], 0) / all : null);
+  const small = comparison(REPORTS.heldout, REPORTS.once, "small_sim");
   return (
     <div className="story how">
       <header className="opening plain-opening">
         <h1>It works hard only when something changes</h1>
         <p className="lead">
-          Most traffic is easy and looks like what came before. Learning from all of it wastes the little time a small device
-          has. So ours watches for signs of change and decides, connection by connection, how much work to do.
+          Most of the time nothing changes, and learning from all of it wastes the little time a small device has. So ours watches for signs of
+          drift and decides, for each connection, how much work to do.
         </p>
       </header>
 
       <section>
-        <h2>Every detector that learns repeats four steps</h2>
-        <ol className="loop">
-          {LOOP.map((step) => <li key={step.title}><strong>{step.title}</strong><p>{step.text}</p></li>)}
+        <h2>What concept drift does to a model</h2>
+        <p className="intro">
+          A model learns a pattern from its data. When the pattern changes, what it learned no longer fits. Here is one model that learned from all
+          the days before and then stopped learning.
+        </p>
+        <table className="late">
+          <thead><tr><th scope="col">What came</th><th scope="col">Attacks it caught</th></tr></thead>
+          <tbody>
+            {DRIFTS.map((d) => (
+              <tr key={d.came}>
+                <th scope="row">{d.came}<small>{d.why}</small></th>
+                <td><Meter share={onceCaught(d.day, d.attack)} who="static" digits={1} /></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="reading">So it is not enough to train a model well once. It has to notice the change and adapt, while the data keeps coming.</p>
+      </section>
+
+      <section>
+        <h2>One pipeline, five steps</h2>
+        <p className="intro">Our review paper drew this pipeline and left it untested. We built it. Every connection passes through it, and every step costs time.</p>
+        <ol className="loop five">
+          {PIPELINE.map((step) => <li key={step.title}><strong>{step.title}</strong><p>{step.text}</p></li>)}
         </ol>
       </section>
 
       <section>
-        <h2>Ours chooses how much effort each connection gets</h2>
-        <p className="intro">This choice is what we designed. Everything else is a standard method.</p>
+        <h2>The five rules from our review paper</h2>
+        <p className="intro">The paper proposed them for a system that has to adapt on a small device. Nobody had tried them.</p>
+        <div className="scroll">
+          <table className="dial rules">
+            <thead><tr><th scope="col">Rule</th><th scope="col">When</th><th scope="col">What it does</th></tr></thead>
+            <tbody>
+              {RULES.map((rule) => <tr key={rule.name}><th scope="row">{rule.name}</th><td>{rule.when}</td><td>{rule.does}</td></tr>)}
+            </tbody>
+          </table>
+        </div>
+        {small?.sides.joint && (
+          <p className="reading">
+            <strong>What we found.</strong> The rules keep up with drift. But they only react: to a drift, or to a limit that has already been passed.
+            In between, the model still learns from every connection, and that is where the time goes. The rules
+            ran {limitWords(small.sides.joint.us!, small.limitUs)}.
+          </p>
+        )}
+      </section>
+
+      <section>
+        <h2>Our controller chooses the effort for each connection</h2>
+        <p className="intro">
+          It watches three signs of drift: its own recent mistakes, the drift alarm, and how often the data switches between normal and attack. This
+          choice is what we designed. Everything else is a standard method.
+        </p>
         <div className="scroll">
           <table className="dial">
             <thead><tr><th scope="col">Effort</th><th scope="col">When</th><th scope="col">What it does</th><th scope="col">Share of connections, Thursday and Friday</th></tr></thead>
@@ -80,51 +136,21 @@ export default function How() {
             </tbody>
           </table>
         </div>
-        <p className="reading">
-          <strong>The idea is not tied to one kind of detector.</strong> The table is from the recorded tests, where a small decision tree learns. On the Live
-          page a neural network learns, and it does the same with two levels. After a mistake, or an answer from you, it learns from everything. Once it has
-          been right 500 times in a row, it calms down and learns from only 1 block of connections in 20.
-        </p>
-      </section>
-
-      <section>
-        <h2>Live, nobody tells it the right answer</h2>
-        <p className="intro">On the recorded days the right answer follows each guess. On a real network it does not come at all, so ours asks a person, and asks as little as it can.</p>
-        <ol className="loop">
-          {LIVE.map((step) => <li key={step.title}><strong>{step.title}</strong><p>{step.text}</p></li>)}
-        </ol>
-      </section>
-
-      <section className="split">
-        <div>
-          <h2>Why it also looks at the sender</h2>
-          <p>
-            One wrong password looks exactly like one ordinary login. Only the crowd gives the attack away: a visitor opens about five
-            connections in ten seconds, an attacker a hundred. So next to the 83 measurements of a connection, the live detector counts how many its
-            sender made, to how many doors, and how many were refused.
-          </p>
-          <p>Without those three numbers it caught no password guessing at all. It never uses the sender’s address: every practice attack comes from a new one.</p>
-        </div>
-        <div>
-          <h2>What if the person is wrong?</h2>
-          <p>
-            It believes the answer, but not for ever. If something it was told is normal suddenly comes 20 times as often, it asks again. An answer can also
-            be changed at any time. Then it throws away what it learned and learns again from the same connections, which takes less than a second.
-          </p>
-          <p>A connection it had to decide by itself is never used for learning. A guess is not a fact.</p>
-        </div>
       </section>
 
       <section className="split">
         <div>
           <h2>What keeps it inside the limit</h2>
           <p>
-            A price on computing time. If the detector has been spending more than the device allows, the price goes up, and only
-            connections that really need effort get it. If it has been spending less, the price falls and it can afford more.
+            A price on computing time. If it has been spending more than the device allows, the price goes up, and only connections that really need
+            effort get it. If it has been spending less, the price falls and it can afford more.
           </p>
           <p>
-            The same idea with effort spread evenly made far more mistakes at the same cost: 2,765 against 1,660 on Wednesday. It
-            matters when the effort is spent. <a href={href({ page: "testbed", report: "effort" })}>Source</a>
+            Our paper asked for the best balance between accuracy and cost (Section 6.3), and left open how to find it. This price is our answer.
+          </p>
+          <p>
+            It matters when the effort is spent. Spread evenly, the same effort made far more mistakes: 2,765 against 1,660 on
+            Wednesday. <a href={href({ page: "testbed", report: "effort" })}>Source</a>
           </p>
         </div>
         <div>
@@ -135,6 +161,15 @@ export default function How() {
           </p>
           <p>The limit was imposed in software on a laptop. A real device may need another value.</p>
         </div>
+      </section>
+
+      <section>
+        <h2>The idea works in another model too</h2>
+        <p>
+          In these tests a small decision tree does the learning. We also put the idea into a deep network. After a mistake it learns from
+          everything. Once it has been right many times in a row, it learns from only 1 block of connections in 20. The <a href={href({ page: "results" })}>Results</a> page
+          compares the two, and the <a href={href({ page: "watch" })}>Live demo</a> runs the deep network on this laptop’s own traffic.
+        </p>
       </section>
 
       <section>

@@ -23,7 +23,7 @@ export default function Advanced() {
     {
       title: "Look closer",
       tools: [
-        { route: { page: "demo" }, name: "Replay a recorded attack", text: "A Friday afternoon of the recorded week, minute by minute: three detectors side by side, and the computing time each one spends." },
+        { route: { page: "demo" }, name: "Replay a recorded attack", text: "The afternoon from the Home page, with a time slider and all numbers. It can also run live on this computer." },
       ],
     },
     {
@@ -33,7 +33,7 @@ export default function Advanced() {
           note: network && !network.available ? "The network dataset is not on this computer." : undefined },
         { route: { page: "experiments" }, name: "Compare methods on small datasets", text: "Electricity prices and room occupancy, with a change added on purpose. Also lists every saved run.",
           note: missingSmall ? "These two datasets are not on this computer, so only the made-up data can run." : undefined },
-        { route: { page: "live" }, name: "Change playground", text: "Made-up data where you change the rules yourself while it runs, and watch the detector notice." },
+        { route: { page: "live" }, name: "Drift playground", text: "Made-up data where you cause the drift yourself while it runs, and watch the model notice." },
       ],
     },
     {

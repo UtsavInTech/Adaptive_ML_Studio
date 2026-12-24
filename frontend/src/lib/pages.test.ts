@@ -5,14 +5,14 @@ import { href, parseHash } from "./router";
 
 describe("the four pages", () => {
   it("each route to themselves", () => {
-    expect(PAGES.map((p) => p.page)).toEqual(["home", "watch", "results", "how"]);
+    expect(PAGES.map((p) => p.page)).toEqual(["home", "how", "results", "watch"]);
     for (const { page } of PAGES) expect(parseHash(href({ page })).page).toBe(page);
   });
 
   it("lead from one to the next and back to the start", () => {
-    expect(nextPage("home").page).toBe("watch");
-    expect(nextPage("watch").page).toBe("results");
-    expect(nextPage("how").page).toBe("home");
+    expect(nextPage("home").page).toBe("how");
+    expect(nextPage("results").page).toBe("watch");
+    expect(nextPage("watch").page).toBe("home");
   });
 
   it("do not include the tools behind Advanced", () => {
