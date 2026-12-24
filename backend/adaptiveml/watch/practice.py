@@ -40,6 +40,7 @@ FLOOD_REQUESTS, FLOOD_PER_S = 1_500, 60
 BACKUP_FILES, BACKUP_PER_S = 60, 2.5
 KNOCK_WAIT_S = 0.25  # how long the scan waits for a door to open
 LARGEST_UPLOAD = 2_000_000
+PATIENCE_S = 5  # the website hangs up on a visitor who says nothing for this long
 PACKET = 1_448  # content bytes in one packet on an ordinary cable
 
 PAGES = {
@@ -89,7 +90,7 @@ class Website:
     async def _visitor(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         try:
             while True:
-                head = await asyncio.wait_for(reader.readuntil(b"\r\n\r\n"), timeout=20)
+                head = await asyncio.wait_for(reader.readuntil(b"\r\n\r\n"), timeout=PATIENCE_S)
                 line, *rows = head.decode("latin-1").split("\r\n")
                 method, path, _ = line.split(" ", 2)
                 headers = {k.strip().lower(): v.strip() for k, _, v in (r.partition(":") for r in rows) if k}
@@ -161,6 +162,8 @@ async def _visit(source: str, steps: list[tuple[str, str, dict | int | None, flo
     """One connection by one visitor: the steps in order, each with the pause before it."""
     reader, writer = await asyncio.open_connection(_target(), PORT, local_addr=(source, 0))
     try:
+        if not steps:
+            await asyncio.sleep(random.uniform(0.2, PATIENCE_S + 1))
         for k, (method, path, send, pause) in enumerate(steps):
             await asyncio.sleep(pause)
             await _request(reader, writer, method, path, send, last=k == len(steps) - 1)
@@ -171,9 +174,12 @@ async def _visit(source: str, steps: list[tuple[str, str, dict | int | None, flo
 
 
 def _plan(rng: random.Random) -> list[tuple[str, str, dict | int | None, float]]:
-    """What a visitor does this time: a glance, some reading, a login, or a download."""
+    """What a visitor does this time: a glance, some reading, a login, or a download. Or nothing at all:
+    browsers open spare connections in case they need them, and close them unused."""
     page = lambda pause: ("GET", rng.choice(list(PAGES)), None, pause)  # noqa: E731
-    kind = rng.choices(("glance", "read", "login", "download"), (4, 4, 1, 2))[0]
+    kind = rng.choices(("glance", "read", "login", "download", "spare"), (4, 4, 1, 2, 1))[0]
+    if kind == "spare":
+        return []
     if kind == "glance":
         return [page(0)]
     if kind == "read":

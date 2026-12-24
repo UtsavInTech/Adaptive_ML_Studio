@@ -23,5 +23,8 @@ plots = ["matplotlib>=3.9"]
 [tool.setuptools.packages.find]
 include = ["adaptiveml*"]
 
+[tool.setuptools.package-data]
+adaptiveml = ["watch/*.npz"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]

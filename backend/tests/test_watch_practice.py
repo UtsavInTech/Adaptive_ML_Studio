@@ -68,7 +68,8 @@ def test_visitors_get_pages_and_only_the_right_password_works():
 def test_every_plan_a_visitor_can_make_is_answered():
     rng = random.Random(1)
     plans = [practice._plan(rng) for _ in range(200)]
-    kinds = {(len(p), p[-1][1].startswith("/notes/")) for p in plans}
+    kinds = {(len(p), bool(p) and p[-1][1].startswith("/notes/")) for p in plans}
+    assert (0, False) in kinds  # a spare connection that is never used
     assert len(kinds) > 4
     assert all(practice.Website._answer(m, path, b"")[0][:3] in ("200", "401") for p in plans for m, path, _, _ in p)
 

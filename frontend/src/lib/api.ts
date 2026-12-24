@@ -1,5 +1,7 @@
 /** Typed access to the backend. Every number shown in the UI comes from these responses. */
 
+import type { WatchState } from "../watch/story";
+
 export type Lifecycle =
   | "starting" | "loading" | "warming_up" | "running" | "paused" | "summarizing" | "completed" | "stopped" | "error";
 
@@ -259,6 +261,15 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 const post = <T,>(path: string, body?: unknown) =>
   request<T>(path, { method: "POST", body: JSON.stringify(body ?? {}) });
+
+/** The live detector (pages/Watch.tsx). Its state arrives over the event stream (lib/live.ts). */
+export const watchActions = {
+  state: () => request<WatchState>("/api/watch"),
+  start: () => post("/api/watch/start"),
+  stop: () => post("/api/watch/stop"),
+  act: (kind: string) => post("/api/watch/act", { kind }),
+  answer: (question: number, attack: boolean) => post("/api/watch/answer", { question, attack }),
+};
 
 export const api = {
   datasets: () => request<Dataset[]>("/api/datasets"),

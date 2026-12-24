@@ -17,12 +17,14 @@ import Live from "./pages/Live";
 import Method from "./pages/Method";
 import Results from "./pages/Results";
 import Testbed from "./pages/Testbed";
+import Watch from "./pages/Watch";
 
 export default function App() {
   useLive();
   const route = useRoute();
   const story = isStoryPage(route);
   const job = store.job?.status === "running" ? store.job : null;
+  const watching = store.watch.phase === "learning" || store.watch.phase === "watching";
 
   // A hash change keeps the scroll position, which would drop a visitor into the middle of the next page.
   useEffect(() => {
@@ -45,6 +47,7 @@ export default function App() {
           </nav>
           <div className="site-tools">
             {store.connection === "offline" && <span className="site-status bad" role="status">Server not answering</span>}
+            {watching && route.page !== "watch" && <a className="site-status" href={href({ page: "watch" })}>Live detector running</a>}
             {job && <a className="site-status" href={href({ page: "testbed" })}>Test running, {job.done} of {job.total ?? "?"} done</a>}
             <a href={href({ page: "advanced" })} aria-current={story ? undefined : "page"}>Advanced</a>
             <DisplayMenu />
@@ -59,6 +62,7 @@ export default function App() {
       <main>
         <ErrorBoundary key={route.page}>
           {route.page === "home" && <Home />}
+          {route.page === "watch" && <Watch />}
           {route.page === "demo" && <Demo />}
           {route.page === "results" && <Results />}
           {route.page === "how" && <How />}

@@ -8,7 +8,8 @@
 
 import { useSyncExternalStore } from "react";
 
-import { api, type BlockRecord, type EngineBlock, type EventRecord, type Extras, type JobProgress,
+import type { WatchState } from "../watch/story";
+import { api, watchActions, type BlockRecord, type EngineBlock, type EventRecord, type Extras, type JobProgress,
   type Lifecycle, type LiveSnapshot, type ResourceSample } from "./api";
 
 const MAX_BLOCKS = 4000;
@@ -30,9 +31,11 @@ export type LiveStore = {
   final: LiveSnapshot["final"];
   error: LiveSnapshot["error"];
   job: JobProgress | null;
+  /** The live detector on this laptop's own traffic. Not part of a replay, so a new replay leaves it alone. */
+  watch: WatchState;
 };
 
-const empty = (): LiveStore => ({
+const empty = (): Omit<LiveStore, "watch"> => ({
   connection: "connecting",
   active: false,
   name: null,
@@ -48,7 +51,7 @@ const empty = (): LiveStore => ({
   job: null,
 });
 
-export const store: LiveStore = empty();
+export const store: LiveStore = { ...empty(), watch: { phase: "idle", message: null } };
 
 let version = 0;
 let frame = 0;
@@ -116,6 +119,9 @@ export function applyMessage(message: any) {
     case "experiment_progress":
       store.job = message;
       break;
+    case "watch":
+      store.watch = { ...store.watch, ...message.watch };
+      break;
     default:
       return;
   }
@@ -147,6 +153,7 @@ export function applySnapshot(snapshot: LiveSnapshot | { active: false }) {
 
 async function resync() {
   try {
+    store.watch = await watchActions.state();
     applySnapshot(await api.liveState());
     store.job = (await api.job()).progress;
     bump();
@@ -182,7 +189,7 @@ function connect() {
       }, RECONNECT_MS);
     }
   };
-  for (const type of ["run_started", "status", "blocks", "events", "extras", "resources", "final", "error", "experiment_progress"]) {
+  for (const type of ["run_started", "status", "blocks", "events", "extras", "resources", "final", "error", "experiment_progress", "watch"]) {
     source.addEventListener(type, (e) => {
       const { data } = (e as MessageEvent) ?? {};
       // A keep-alive or an empty frame is not an error. A malformed one must not throw out of the

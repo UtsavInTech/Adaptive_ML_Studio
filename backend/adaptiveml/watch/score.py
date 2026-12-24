@@ -13,6 +13,7 @@ from adaptiveml.watch.practice import ATTACKERS, ATTACKS, HARMLESS, OFFICE
 
 SHOWN_S = 180   # seconds in the picture
 FEED = 12       # latest connections in the list
+YOURS, YOURS_S = 3, 60  # the person's own visits stay on top of it for a minute
 SPEED_ROWS = 200
 YOU = "127.0.0.1"  # the person at this computer, visiting the website in a browser
 
@@ -29,6 +30,7 @@ class Score:
         self.totals: Counter = Counter()
         self.events: list[dict] = []
         self.feed: deque = deque(maxlen=FEED)
+        self.yours: deque = deque(maxlen=YOURS)
         self.us = {"ours": deque(maxlen=SPEED_ROWS), "once": deque(maxlen=SPEED_ROWS)}
         self.level: str | None = None
 
@@ -51,7 +53,8 @@ class Score:
         self.us["ours"].append(ours.ns)
         self.us["once"].append(once_ns)
         self.level = ours.level
-        self.feed.append({"t": t, "from": c.src, "you": c.src == YOU, "port": c.dst_port, "sent": int(c.x["Total Length of Fwd Packet"]),
+        (self.yours if c.src == YOU else self.feed).append({
+                          "t": t, "from": c.src, "you": c.src == YOU, "port": c.dst_port, "sent": int(c.x["Total Length of Fwd Packet"]),
                           "received": int(c.x["Total Length of Bwd Packet"]), "ms": round((c.end_us - c.start_us) / 1e3, 1),
                           "attack": attack, "ours": None if learning else ours.says, "once": once})
         second = self.seconds.setdefault(int(t), Counter())
@@ -88,7 +91,7 @@ class Score:
             "lanes": {"from": first, **{k: [r.get(k, 0) for r in rows] for k in keys}},
             "totals": {k: self.totals[k] for k in keys[1:]},
             "events": [e | {"ours": dict(e["ours"]), "once": dict(e["once"])} for e in self.events],
-            "feed": list(self.feed)[::-1],
+            "feed": [*(r for r in reversed(self.yours) if now - r["t"] < YOURS_S), *reversed(self.feed)][:FEED],
             "speed": {who: round(sum(v) / len(v) / 1e3, 1) if v else None for who, v in self.us.items()} | {"level": self.level},
         }
 
