@@ -26,6 +26,8 @@ export type Question = {
   seen: number;
   /** How often the model alone gave the person's answer: [right, of the last n]. */
   own: [number, number];
+  /** How often it was asked about again, because what was called normal suddenly came much more often. */
+  again: number;
   facts: Facts;
 };
 
@@ -45,7 +47,8 @@ export type WatchEvent = {
   once: Partial<Record<Says, number>>;
 };
 
-export type LaneKey = "learning" | "normal" | "attacks" | "ours_caught" | "ours_missed" | "ours_false" | "ours_asking" | "once_caught" | "once_missed" | "once_false";
+export type LaneKey = "learning" | "normal" | "attacks" | "ours_caught" | "ours_missed" | "ours_false" | "ours_asking" | "once_caught" | "once_missed" | "once_false"
+  | "effort_low" | "effort_medium" | "effort_full";
 export type Lanes = { from: number } & Record<LaneKey, number[]>;
 
 export type FeedRow = {
@@ -99,10 +102,12 @@ const plural = (n: number, one: string, many = `${one}s`) => `${count(n)} ${n ==
 const size = (bytes: number) => (bytes >= 1_000_000 ? `${(bytes / 1_000_000).toFixed(1)} MB` : bytes >= 10_000 ? `${Math.round(bytes / 1000)} KB` : `${count(bytes)} bytes`);
 
 /** What a person needs to know to say whether it is an attack. The first line says who did what. */
-export function describe(facts: Facts, usual?: number | null): string[] {
+export function describe(facts: Facts, usual?: number | null, again = 0): string[] {
   const time = facts.seconds < 1 ? "less than a second" : plural(Math.round(facts.seconds), "second");
   const lines = [
-    facts.sender_count === 1
+    again > 0
+      ? `You said this was normal. Since then it came ${count(facts.connections)} times in ${time}.`
+      : facts.sender_count === 1
       ? `One computer, ${facts.senders[0]}, opened ${facts.connections} connections in ${time}.`
       : `${facts.sender_count} computers opened ${facts.connections} connections in ${time}.`,
   ];
@@ -153,12 +158,13 @@ export function headline(state: WatchState): Now {
       : { title: "Stopped", text: "Nothing was launched in this run." };
   }
   const question = waiting(state);
+  if (question?.again) return { title: "Are you sure? It asks again", text: "What you called normal has suddenly become much more. Until you answer, it only marks these connections and learns nothing from them." };
   if (question) return { title: "It has noticed something new, and asks you", text: "It resembles nothing the detector knows. Until you answer, it only marks these connections and learns nothing from them." };
   const wrong = [...(state.questions ?? [])].reverse().find((q) => answeredWrongly(state, q));
   if (wrong && last && eventOf(state, wrong)?.id === last.id) {
     return wrong.attack
       ? { title: "That was the harmless backup", text: "You said it was an attack, so the detector now raises false alarms about it. Change your answer, and it learns again without the mistake." }
-      : { title: "That was a practice attack", text: "You said it was normal, so the detector now lets it through. Change your answer, and it learns again without the mistake." };
+      : { title: "That was a practice attack", text: "You said it was normal, so the detector now lets it through. Change your answer, and it learns again without the mistake. If you do nothing and it goes on, it will ask again." };
   }
   if (!last) return { title: "It knows what normal looks like here", text: "Now launch a practice attack. The detector is not told that one has started." };
   const answered = last.question !== null;

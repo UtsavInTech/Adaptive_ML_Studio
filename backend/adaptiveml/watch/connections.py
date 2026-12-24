@@ -2,8 +2,8 @@
 
 The dataset was made with CICFlowMeter (the version corrected by Engelen et al.), so a detector that
 learned from the dataset can only judge a live connection if each number is calculated in the same way.
-Every formula below was checked against the dataset's own rows, except the six "Bulk" numbers, which
-cannot be recalculated without the original packets and follow the tool's source code.
+The formulas were checked against the dataset's own rows wherever those allow it. What cannot be confirmed
+without the original packets, such as the six "Bulk" numbers, follows the tool's source code.
 
 A connection is all packets between the same two address-and-port pairs. "Fwd" is the direction of its
 first packet. It is finished when

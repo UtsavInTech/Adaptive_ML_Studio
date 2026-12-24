@@ -6,7 +6,7 @@ const scan: Facts = { connections: 15, senders: ["127.0.0.66"], sender_count: 1,
 const guess: Facts = { ...scan, ports: 1, seconds: 1.3, refused: 0, sent: 159, received: 1799, ms: 47 };
 const backup: Facts = { ...scan, senders: ["127.0.0.40"], ports: 1, seconds: 5.6, refused: 0, sent: 612_000, received: 6 };
 
-const question = (over: Partial<Question> = {}): Question => ({ id: 0, asked: 61, answered: null, attack: null, seen: 15, own: [0, 0], facts: scan, ...over });
+const question = (over: Partial<Question> = {}): Question => ({ id: 0, asked: 61, answered: null, attack: null, seen: 15, own: [0, 0], again: 0, facts: scan, ...over });
 const event = (over: Partial<WatchEvent> = {}): WatchEvent => ({ id: 0, kind: "scan", name: "Port scan", attack: true, from: 60, to: null, sender: "127.0.0.66", asked_after: null, question: null, seen: 0, ours: {}, once: {}, ...over });
 const state = (over: Partial<WatchState> = {}): WatchState => ({ phase: "watching", message: null, questions: [], events: [], ...over });
 
@@ -25,6 +25,12 @@ suite("what a question says", () => {
   test("a backup names its size, and several senders are counted", () => {
     expect(describe(backup)[1]).toBe("They all went to the website. Each sent 612 KB and got 6 bytes back.");
     expect(describe({ ...backup, sender_count: 7 })[0]).toBe("7 computers opened 15 connections in 6 seconds.");
+  });
+  test("a second question says why it is asked", () => {
+    const more = { ...scan, connections: 300, seconds: 7.4 };
+    expect(describe(more, 4, 1)[0]).toBe("You said this was normal. Since then it came 300 times in 7 seconds.");
+    const asked = question({ again: 1, facts: more });
+    expect(headline(state({ events: [event({ question: 0 })], questions: [asked] })).title).toBe("Are you sure? It asks again");
   });
   test("no comparison when the sender is no busier than usual", () => {
     expect(describe({ ...backup, sender_connections: 5 }, 4)).toHaveLength(2);

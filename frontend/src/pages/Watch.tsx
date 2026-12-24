@@ -174,7 +174,7 @@ function Side({ state, question, busy, recorded, act }: { state: WatchState; que
     return (
       <aside className="watch-side asks" role="alertdialog" aria-labelledby="watch-question">
         <h2 id="watch-question">Is this an attack?</h2>
-        {describe(question.facts, state.usual).map((line) => <p key={line}>{line}</p>)}
+        {describe(question.facts, state.usual, question.again).map((line) => <p key={line}>{line}</p>)}
         <div className="watch-answers">
           <button type="button" className="btn primary lg" disabled={busy} onClick={() => void act(() => watchActions.answer(question.id, true))}>Yes, an attack</button>
           <button type="button" className="btn lg" disabled={busy} onClick={() => void act(() => watchActions.answer(question.id, false))}>No, this is normal</button>
@@ -243,7 +243,7 @@ function Attacks({ state }: { state: WatchState }) {
                 <td>{count(e.seen)}</td>
                 <td>{result(e, "once")}</td>
                 <td className="ours">{result(e, "ours")}</td>
-                <td>{e.asked_after === null ? (e.to === null ? "Not so far" : "No") : `Asked once, after ${e.asked_after < 1 ? "less than a second" : `${Math.round(e.asked_after)} ${Math.round(e.asked_after) === 1 ? "second" : "seconds"}`}`}</td>
+                <td>{e.asked_after === null ? (e.to === null ? "Not so far" : "No") : `Asked ${state.questions?.find((q) => q.id === e.question)?.again ? "twice, first" : "once,"} after ${e.asked_after < 1 ? "less than a second" : `${Math.round(e.asked_after)} ${Math.round(e.asked_after) === 1 ? "second" : "seconds"}`}`}</td>
               </tr>
             ))}
           </tbody>

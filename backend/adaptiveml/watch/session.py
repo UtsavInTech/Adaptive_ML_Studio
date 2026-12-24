@@ -127,7 +127,7 @@ def _watch(link: ReaderLink, commands, out, record_to: str | None) -> None:
 def _question(k, start_us: int) -> dict:
     after = lambda s: None if s is None else round(s - start_us / 1e6, 2)  # noqa: E731
     return {"id": k.id, "asked": after(k.asked_at), "answered": after(k.answered_at), "attack": k.attack, "seen": k.seen,
-            "own": [sum(k.own), len(k.own)], "facts": k.facts}
+            "own": [sum(k.own), len(k.own)], "again": k.again, "facts": k.facts}
 
 
 # ---------------------------------------------------------------- the app's side

@@ -21,6 +21,12 @@ export default function Advanced() {
 
   const groups: { title: string; tools: Tool[] }[] = [
     {
+      title: "Look closer",
+      tools: [
+        { route: { page: "demo" }, name: "Replay a recorded attack", text: "A Friday afternoon of the recorded week, minute by minute: three detectors side by side, and the computing time each one spends." },
+      ],
+    },
+    {
       title: "Run your own tests",
       tools: [
         { route: { page: "testbed" }, name: "Network testbed", text: "Choose a day of traffic, the approaches and the device size, and measure them. This is where the results come from.",

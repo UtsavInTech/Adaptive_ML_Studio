@@ -31,7 +31,7 @@ export default function App() {
     window.scrollTo(0, 0);
   }, [route.page, route.page === "experiment" ? route.id : ""]);
   useEffect(() => {
-    const label = PAGES.find((p) => p.page === route.page)?.label ?? "Advanced";
+    const label = PAGES.find((p) => p.page === route.page)?.label ?? (route.page === "demo" ? "Replay" : "Advanced");
     document.title = route.page === "home" ? "AdaptiveML Studio" : `${label} · AdaptiveML Studio`;
   }, [route.page]);
 

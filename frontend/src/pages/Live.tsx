@@ -86,7 +86,7 @@ export default function Live() {
   const simulated = Boolean(config?.profile?.simulated) && methods.includes("adaptive");
   const placeholder = Boolean(config?.profile?.placeholder);
   const extras = store.extras?.methods?.adaptive;
-  // The store keeps the last live run of any kind; the Demo page's run compares other detectors.
+  // The store keeps the last live run of any kind; the Replay page's run compares other detectors.
   const started = Boolean(config) && methods.includes("adaptive") && (store.active || store.status.sample > 0);
   const over = started && !store.active;
   const stoppedEarly = over && store.status.lifecycle === "stopped";

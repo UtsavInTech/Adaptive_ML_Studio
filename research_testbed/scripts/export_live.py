@@ -25,7 +25,8 @@ from live_report import load, round_events  # noqa: E402
 
 OUT = ROOT / "frontend" / "src" / "watch" / "recorded.json"
 ANSWER_AFTER, TAIL_S = 6, 6
-TOTALS = ("normal", "attacks", "ours_caught", "ours_missed", "ours_false", "once_caught", "once_missed", "once_false", "ours_asking")
+TOTALS = ("normal", "attacks", "ours_caught", "ours_missed", "ours_false", "once_caught", "once_missed", "once_false", "ours_asking",
+          "effort_low", "effort_medium", "effort_full")
 
 
 def main() -> None:
@@ -61,9 +62,9 @@ def main() -> None:
         while last < int((us - start) / 1e6) - 1:
             last += 1
             step(last, start + (last + 1) * 1_000_000)
-        before, learning = len(ours.kinds), not ours.ready
+        learning = not ours.ready
         verdict = ours.judge(c, sender, now)
-        if len(ours.kinds) > before:
+        if verdict.asks:
             due.append((now + ANSWER_AFTER, verdict.kind, is_attack(c)))
         score.add(c, verdict, once.says_attack(c.x | dict(zip(SENDER, sender))), 0, learning=learning)
         for s, counts in score.seconds.items():
@@ -83,7 +84,7 @@ def main() -> None:
         "seconds": length, "learned_at": score.learned_at, "learn": ours.learn_first, "usual": ours.usual, "once_facts": once.facts,
         "answer_after": ANSWER_AFTER, "totals": list(TOTALS), "lanes": lanes,
         "events": [{k: e[k] for k in ("id", "kind", "name", "attack", "from", "to", "sender", "asked_after", "question")} for e in score.events],
-        "questions": [{"id": k.id, "asked": after(k.asked_at), "answered": after(k.answered_at), "attack": k.attack, "facts": k.facts} for k in ours.kinds],
+        "questions": [{"id": k.id, "asked": after(k.asked_at), "answered": after(k.answered_at), "attack": k.attack, "again": k.again, "facts": k.facts} for k in ours.kinds],
         "steps": steps,
     }
     OUT.write_text(json.dumps(payload, separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")

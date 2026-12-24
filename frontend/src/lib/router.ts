@@ -1,6 +1,6 @@
 /** Hash routing — no router dependency.
  *
- *  Five pages tell the story (lib/pages.ts). The rest are tools, reached through "Advanced". Home is
+ *  Four pages tell the story (lib/pages.ts). The rest are tools, reached through "Advanced". Home is
  *  the default: someone opening the app for the first time should meet the project, not a form. */
 
 import { useSyncExternalStore } from "react";

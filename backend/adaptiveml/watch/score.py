@@ -15,6 +15,7 @@ SHOWN_S = 180   # seconds in the picture
 FEED = 12       # latest connections in the list
 YOURS, YOURS_S = 3, 60  # the person's own visits stay on top of it for a minute
 SPEED_ROWS = 200
+EFFORT = {"cheap": "effort_low", "medium": "effort_medium", "rich": "effort_full"}  # the controller's names, and the page's
 YOU = "127.0.0.1"  # the person at this computer, visiting the website in a browser
 
 
@@ -67,6 +68,9 @@ class Score:
             key = f"{who}_{_mark(attack, says)}"
             second[key] += 1
             self.totals[key] += 1
+        if ours.level in EFFORT:
+            second[EFFORT[ours.level]] += 1
+            self.totals[EFFORT[ours.level]] += 1
         second["attacks" if attack else "normal"] += 1
         self.totals["attacks" if attack else "normal"] += 1
         event = next((e for e in reversed(self.events) if self.at(c.start_us) >= e["from"] - 0.05), None)
@@ -85,7 +89,7 @@ class Score:
         for s in [s for s in self.seconds if s < first]:
             del self.seconds[s]
         rows = [self.seconds.get(s, {}) for s in range(first, int(now) + 1)]
-        keys = ("learning", "normal", "attacks", *(f"{who}_{m}" for who in ("ours", "once") for m in ("caught", "missed", "false")), "ours_asking")
+        keys = ("learning", "normal", "attacks", *(f"{who}_{m}" for who in ("ours", "once") for m in ("caught", "missed", "false")), "ours_asking", *EFFORT.values())
         return {
             "now": now, "learned_at": self.learned_at,
             "lanes": {"from": first, **{k: [r.get(k, 0) for r in rows] for k in keys}},

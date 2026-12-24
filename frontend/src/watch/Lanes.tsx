@@ -59,6 +59,31 @@ function Row({ lanes, who, label }: { lanes: LaneData; who: "ours" | "once"; lab
   return <div className="lane-plot" ref={box} role="img" aria-label={label}><canvas ref={canvas} /></div>;
 }
 
+/** How hard ours worked in each second: the darker, the more. */
+function drawEffort(canvas: HTMLCanvasElement, lanes: LaneData) {
+  const ratio = window.devicePixelRatio || 1;
+  const W = (canvas.width = Math.max(1, Math.round(canvas.clientWidth * ratio)));
+  const H = (canvas.height = Math.max(1, Math.round(canvas.clientHeight * ratio)));
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  ctx.fillStyle = css("--ours");
+  for (let i = 0; i < lanes.normal.length; i++) {
+    const [low, medium, full] = [lanes.effort_low[i], lanes.effort_medium[i], lanes.effort_full[i]];
+    const all = low + medium + full;
+    if (!all) continue;
+    const x = Math.round((i / SHOWN_S) * W), w = Math.max(1, Math.round(((i + 1) / SHOWN_S) * W) - x);
+    ctx.globalAlpha = (0.16 * low + 0.5 * medium + full) / all;
+    ctx.fillRect(x, 0, w, H);
+  }
+}
+
+function Effort({ lanes, label }: { lanes: LaneData; label: string }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const { resolved } = useTheme();
+  useEffect(() => { if (canvas.current) drawEffort(canvas.current, lanes); }, [lanes, resolved]);
+  return <div className="effort-strip" role="img" aria-label={label}><canvas ref={canvas} /></div>;
+}
+
 /** What went on, above the rows: where the learning ended and when each practice event ran. */
 function Events({ state, from, now }: { state: WatchState; from: number; now: number }) {
   const at = (t: number) => `${Math.min(100, Math.max(0, ((t - from) / SHOWN_S) * 100))}%`;
@@ -82,6 +107,7 @@ export function LanesKey() {
       <li><i className="asking" />Light blue: ours has noticed and is asking</li>
       <li><i className="missed" />Down, red: attacks missed</li>
       <li><i className="false" />Down, amber: false alarms</li>
+      <li><i className="effort" />Its effort: the darker, the harder it works</li>
     </ul>
   );
 }
@@ -90,6 +116,7 @@ export default function Lanes({ state }: { state: WatchState }) {
   const lanes = state.lanes, t = state.totals;
   if (!lanes || !t) return null;
   const now = state.now ?? 0, from = lanes.from;
+  const effort = t.effort_low + t.effort_medium + t.effort_full;
   const rows = [
     { who: "once" as const, name: "Learn once", said: "A deep network that studied 2.1 million recorded connections, then stopped", caught: t.once_caught, missed: t.once_missed, wrong: t.once_false, asking: 0 },
     { who: "ours" as const, name: "Ours", said: "Learned what is normal here, and learns from your answers", caught: t.ours_caught, missed: t.ours_missed, wrong: t.ours_false, asking: t.ours_asking },
@@ -113,6 +140,13 @@ export default function Lanes({ state }: { state: WatchState }) {
           </div>
         </div>
       ))}
+      {effort > 0 && (
+        <div className="lane work">
+          <div className="lane-name"><strong>Its effort</strong></div>
+          <div className="lane-watch"><Effort lanes={lanes} label={`Ours worked at full effort on ${percent(t.effort_full, effort)} of the connections and at low effort on ${percent(t.effort_low, effort)}`} /></div>
+          <div className="lane-score"><span>{percent(t.effort_low, effort)} low</span><span>{percent(t.effort_full, effort)} full</span></div>
+        </div>
+      )}
       <div className="stage-time"><div className="stage-ticks" aria-hidden="true">{minutes.map((s) => <span key={s} style={{ left: `${((s - from) / SHOWN_S) * 100}%` }}>{s === 0 ? "Start" : `${s / 60} min`}</span>)}</div></div>
     </div>
   );

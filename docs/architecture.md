@@ -773,3 +773,47 @@ These supersede the corresponding text above. Each one is backed by a measuremen
 | 14 | UI failure behaviour unspecified | A React error boundary reports a failed view and states that the run and its stored measurements are unaffected | — |
 
 **Resolved:** check 4b (held-out validation of the chosen demo scenario) passed 20/20 — see `docs/stage4_feasibility.md` §6. The original check-4 failure stays recorded.
+
+---
+
+## 16. The live detector (2026-12-24)
+
+An addition, not a change: the experiment engine works as before. The live detector reads real network traffic and runs our learner and effort controller on it. Its design and the mistakes on the way are in [live_detector.md](../research_testbed/research/live_detector.md).
+
+```mermaid
+flowchart LR
+    subgraph laptop["One laptop"]
+        P["practice process<br/>website · visitors · attacks"]
+        W["Windows packet feed"]
+        R["reader.py<br/><b>administrator</b>"]
+        D["detector process"]
+        A["API server"]
+    end
+    B["Browser: Live page"]
+    P -- "connections on 127 addresses" --> W --> R
+    R -- "34-byte records, TCP on this computer, one-time token" --> D
+    P -- "attack started / over, for the score only" --> D
+    D -- "state, 4 times a second" --> A -- "SSE" --> B
+    B -- "launch, answer, stop" --> A --> D
+    A --> P
+```
+
+| Decision | Reason |
+|---|---|
+| Only `reader.py` has administrator rights; the app never has | Windows gives packets to administrators only. One file that uses nothing but Python's standard library can be checked by eye |
+| The reader drops content and other addresses before anything leaves it | What is not collected cannot leak |
+| Practice network on 127 addresses; `_target()` refuses all others | The attacks cannot reach another computer, by construction and by test |
+| The same 83 numbers as CIC-IDS2017 | A model trained on the dataset can judge live traffic, which makes the comparison with the frozen network possible |
+| The network that learned once runs on NumPy, from a 202 KB file | The app needs neither PyTorch nor a graphics card |
+| The state is a full snapshot, not a stream of changes | A page that connects late, or reconnects, is right at once |
+| The server sends a sign of life every 4 seconds | A server that dies suddenly leaves the connection open behind a proxy; only silence tells |
+| A live session, a replay and an experiment exclude each other (409) | Runs never share the processor |
+| Recordings of packet records stay in `data/live/`, outside git | The page's recorded session holds counts only |
+
+| Module | Tests |
+|---|---|
+| `watch/reader.py`, `connections.py`, `link.py` | `tests/test_watch_connections.py` |
+| `watch/practice.py` | `tests/test_watch_practice.py` |
+| `watch/senders.py`, `detector.py`, `once.py`, `score.py`, `session.py` | `tests/test_watch_session.py` |
+| `api/watch.py` | `tests/test_watch_api.py` |
+| `frontend/src/watch/` | `story.test.ts`, `recorded.test.ts` |

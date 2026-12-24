@@ -3,20 +3,20 @@ import { describe, expect, it } from "vitest";
 import { PAGES, isStoryPage, nextPage } from "./pages";
 import { href, parseHash } from "./router";
 
-describe("the five pages", () => {
+describe("the four pages", () => {
   it("each route to themselves", () => {
-    expect(PAGES.map((p) => p.page)).toEqual(["home", "watch", "demo", "results", "how"]);
+    expect(PAGES.map((p) => p.page)).toEqual(["home", "watch", "results", "how"]);
     for (const { page } of PAGES) expect(parseHash(href({ page })).page).toBe(page);
   });
 
   it("lead from one to the next and back to the start", () => {
     expect(nextPage("home").page).toBe("watch");
-    expect(nextPage("watch").page).toBe("demo");
+    expect(nextPage("watch").page).toBe("results");
     expect(nextPage("how").page).toBe("home");
   });
 
   it("do not include the tools behind Advanced", () => {
-    for (const page of ["advanced", "testbed", "experiments", "live", "method"] as const) {
+    for (const page of ["advanced", "demo", "testbed", "experiments", "live", "method"] as const) {
       expect(isStoryPage({ page })).toBe(false);
       expect(parseHash(href({ page })).page).toBe(page);
     }

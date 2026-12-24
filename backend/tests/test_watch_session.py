@@ -148,6 +148,8 @@ def test_the_score_counts_every_connection_once():
     assert t["normal"] == 420 - 250 and t["ours_false"] == 0 and t["once_false"] > 0
     assert event["seen"] == 120 == sum(event["ours"].values()) and event["question"] == 0 and 0 < event["asked_after"] < 2
     lanes = snap["lanes"]
+    assert t["effort_low"] + t["effort_medium"] + t["effort_full"] == 120 + 170  # every judged connection has its effort
+    assert t["effort_low"] > 0 and t["effort_full"] > 0
     assert sum(lanes["learning"]) == 250 and sum(lanes["ours_caught"]) == t["ours_caught"] and len(lanes["normal"]) == 46
     assert snap["feed"][0]["t"] >= snap["feed"][-1]["t"] and len(snap["feed"]) == 12
 
@@ -238,3 +240,26 @@ def test_a_no_to_windows_is_told_plainly(watch):
     watch.start(launch=refuse)
     assert until(lambda: watch.state["phase"] == "failed")
     assert "the answer was No" in watch.state["message"] and not watch.active
+
+
+def test_what_was_called_normal_is_asked_about_again_when_it_explodes():
+    """A person says "normal" about fifteen knocks. When three hundred come within a minute, it asks once more."""
+    d, said = LiveDetector(), []
+
+    def person(k):
+        said.append(k.again)
+        return k.again > 0  # "normal" the first time, "an attack" the second
+
+    seen = judge_all(story(0, visits=600, scan=700), d, answers=person)
+    scan = [v.says for c, v in seen if c.src == ATTACKER]
+    assert len(d.kinds) == 1 and d.kinds[0].again == 1 and d.kinds[0].attack is True
+    assert NORMAL in scan[100:300] and scan[-250:] == [ATTACK] * 250
+    assert sum(v.asks for _, v in seen) == 2
+    assert d._guess(d.kinds[0].rows[-1]) is True  # nothing of the first answer is left in the model
+    assert not [c for c, v in seen if c.src != ATTACKER and v.says != NORMAL]
+
+
+def test_a_small_harmless_group_is_never_asked_about_twice():
+    d = LiveDetector()
+    seen = judge_all(story(0, scan=280), d, answers=lambda k: False)
+    assert sum(v.asks for _, v in seen) == 1 and d.kinds[0].again == 0

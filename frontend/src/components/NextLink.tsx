@@ -1,4 +1,4 @@
-/** The way on, at the foot of each of the five pages. */
+/** The way on, at the foot of each of the four pages. */
 
 import { nextPage, type StoryPage } from "../lib/pages";
 import { href } from "../lib/router";

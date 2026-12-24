@@ -223,6 +223,9 @@ html.present { font-size: 118%; }
 .watch-stage .lane-score strong { white-space: nowrap; }
 .watch-stage .lane-plot { height: 7.25rem; }
 .watch-stage .lane-plot::after { display: none; }
+.effort-strip { height: 0.8rem; }
+.effort-strip canvas { display: block; width: 100%; height: 100%; border-radius: 2px; }
+.live-key .effort { background: linear-gradient(90deg, color-mix(in srgb, var(--ours) 16%, var(--surface)), var(--ours)); }
 .watch-events { position: relative; height: 1.5rem; margin: 0 var(--score) 0.35rem var(--name); font-size: 0.8125rem; overflow: hidden; }
 .watch-events span { position: absolute; top: 0; bottom: 0; line-height: 1.4rem; white-space: nowrap; overflow: hidden; color: var(--text); border-bottom: 2px solid var(--text); }
 .watch-events .learning { color: var(--muted); border-bottom: 2px dotted var(--border-strong); }

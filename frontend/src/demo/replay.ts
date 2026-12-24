@@ -1,4 +1,4 @@
-/** The Demo page's logic: what each detector had caught, missed and spent by any moment of the run,
+/** The Replay page's logic: what each detector had caught, missed and spent by any moment of the run,
  *  and the sentences that describe it. Pure functions over counts per block of connections, so the
  *  live run and the recording are shown by the same code and every sentence follows the numbers. */
 

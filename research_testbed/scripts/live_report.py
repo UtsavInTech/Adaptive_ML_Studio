@@ -12,7 +12,7 @@ a live run cannot give:
     model alone          what ours' own model says, without looking up the person's answers
     learn once           the frozen deep network
     answer after ... s   ours, with a slower or faster person
-    one wrong answer     ours, when the first question about an attack is answered "normal", then corrected
+    one wrong answer     ours, when the first question about an attack is answered "normal" by mistake
 
 Writes research_testbed/reports/live/tables/*.csv. Everything is deterministic for a given recording.
 """
@@ -80,7 +80,7 @@ def round_events(path: str) -> list[list[tuple[str, int, int]]]:
 
 def replay(rows, *, answer_after: float = 6, crowd: bool = True, wrong_first: bool = False):
     """Yields (event, verdict, model alone) per connection after the learning time."""
-    d, due, seen, wronged = LiveDetector(), [], 0, False
+    d, due, wronged = LiveDetector(), [], False
     for c, sender, now, event in rows:
         while due and due[0][0] <= now:
             _, q, answer = due.pop(0)
@@ -90,16 +90,16 @@ def replay(rows, *, answer_after: float = 6, crowd: bool = True, wrong_first: bo
         x = c.x | dict(zip(SENDER, sender))
         alone = None if learning else d._guess(x)
         verdict = d.judge(c, sender, now)
-        if len(d.kinds) > seen:
-            seen, truth = len(d.kinds), is_attack(c)
+        if verdict.asks:
+            truth = is_attack(c)
             if wrong_first and truth and not wronged:
-                wronged = True
-                due += [(now + answer_after, verdict.kind, False), (now + answer_after + 45, verdict.kind, True)]
+                wronged = True  # nobody corrects it: it has to ask again by itself
+                due.append((now + answer_after, verdict.kind, False))
             else:
                 due.append((now + answer_after, verdict.kind, truth))
             due.sort()
         if not learning:
-            yield event, verdict, alone, len(d.kinds)
+            yield event, verdict, alone, sum(1 + k.again for k in d.kinds)
 
 
 def tally(path: str, turn: int, variant: str) -> tuple[str, int, str, dict]:

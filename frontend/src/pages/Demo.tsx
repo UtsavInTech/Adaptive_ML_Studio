@@ -1,4 +1,4 @@
-/** Demo: a new attack arrives, and three detectors meet it.
+/** Replay: a new attack arrives in the recorded week, and three detectors meet it.
  *
  *  The live run processes real connections on this computer, as fast as it can; the page shows it at a
  *  steady pace so it can be followed and paused. The recording is an earlier run of exactly the same
@@ -12,7 +12,6 @@ import {
   DETECTORS, blocksReady, clockAt, emptyTracks, learningStory, percent, share, story, stretches, totals, tracksFromBlocks, verdict,
   type DemoFile, type Story,
 } from "../demo/replay";
-import NextLink from "../components/NextLink";
 import { api } from "../lib/api";
 import { liveActions, store, useLive } from "../lib/live";
 import { APPROACHES } from "../lib/names";
@@ -152,7 +151,7 @@ export default function Demo() {
         </div>
       </header>
 
-      {problem && <p className="note bad" role="alert"><strong>The demo could not start.</strong> {problem}</p>}
+      {problem && <p className="note bad" role="alert"><strong>The replay could not start.</strong> {problem}</p>}
       {otherRun && source !== "recording" && (
         <p className="note">Another test, “{store.name}”, is using the computer. <button type="button" className="link" onClick={() => void stopOther()}>Stop it</button></p>
       )}
@@ -178,7 +177,7 @@ export default function Demo() {
           ? finished ? "This run was made live on this computer." : "Running now on this computer. The detectors work faster than the screen shows, so that you can follow."
           : source === "recording"
             ? `A recording of a real run, made on ${day(demo.recorded.utc)} (${demo.recorded.computer}).`
-            : canRunLive ? "It runs live on this computer and takes about a minute." : online ? "The network dataset is not on this computer, so the demo plays a recording of a real run." : "The server is not answering, so the demo plays a recording of a real run."}
+            : canRunLive ? "It runs live on this computer and takes about a minute." : online ? "The network dataset is not on this computer, so this page plays a recording of a real run." : "The server is not answering, so this page plays a recording of a real run."}
         {canRunLive && (source === null || finished || failed || cutShort) && <> <button type="button" className="link" onClick={() => play("recording")}>{source === "recording" ? "Play it again" : "Play the recording instead"}</button></>}
         {finished && source === "live" && store.final && <> <a href={href({ page: "experiment", id: store.final.experiment_id })}>Open the saved run</a></>}
       </p>
@@ -234,7 +233,7 @@ export default function Demo() {
         </details>
       )}
 
-      <NextLink from="demo" />
+      <nav className="next-link" aria-label="Next page"><a href={href({ page: "results" })}>Back to the results <span aria-hidden="true">→</span></a></nav>
     </div>
   );
 }

@@ -204,7 +204,7 @@ export default function Experiments() {
           ) : manifests.length === 0 ? (
             <EmptyState
               title="No runs recorded yet"
-              hint="Run an experiment above to compare methods, or start the demo — every run is saved automatically, with the settings needed to reproduce it."
+              hint="Run an experiment above to compare methods, or start the replay: every run is saved automatically, with the settings needed to reproduce it."
             />
           ) : (
             <div className="list">

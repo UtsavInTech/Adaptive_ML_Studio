@@ -30,6 +30,10 @@ still waiting. Addresses are used for this grouping and shown to the person; the
 "Alike" is a distance: the mean difference over the 83 numbers of the connection (on a log scale, so
 that 10 against 20 counts like 1,000 against 2,000), plus `SENDER_WEIGHT` for the sender's three.
 
+"Normal" is not believed for ever. The answer was given about `group_size` connections. If `AGAIN` times as
+many come within the same `RECENT_S` seconds, it asks once more and waits. (Added after the test on the
+recorded Thursday, where one "normal" about a small group waved a whole port scan through.)
+
 An answer can be changed. Then everything learned is thrown away and learned again from the kept
 connections with the right answers: a wrong answer leaves no trace.
 """
@@ -54,6 +58,7 @@ FEATURES = (*connections.FEATURES, *senders.FEATURES)
 SENDER_WEIGHT = 0.5
 KEEP = 400          # connections kept per kind, to learn from when an answer comes or changes
 RECENT, RECENT_S = 200, 60  # unfamiliar connections remembered while waiting for more of the same
+AGAIN = 20          # a group called normal is asked about again when it comes this many times as often
 PRACTICE_ROWS = 50  # how the model does on its own is reported over this many connections of a kind
 NORMAL, ATTACK, ASKING = "normal", "attack", "asking"
 
@@ -104,6 +109,10 @@ class Kind:
     seen: int = 0
     rows: deque = field(default_factory=lambda: deque(maxlen=KEEP))
     own: deque = field(default_factory=lambda: deque(maxlen=PRACTICE_ROWS))  # did the model alone say the same?
+    taught: bool | None = None  # the answer the model has learned
+    again: int = 0              # how often it was asked about again
+    limit: int = 0              # this many within RECENT_S are too many for "normal"
+    times: deque = field(default_factory=deque)
 
 
 @dataclass(frozen=True, slots=True)
@@ -112,6 +121,7 @@ class Verdict:
     kind: int | None          # the question it belongs to
     ns: int                   # computing time, learning included
     level: str | None = None  # the effort spent, once the learning is over
+    asks: bool = False        # this connection raised a question
 
 
 class LiveDetector:
@@ -170,8 +180,11 @@ class LiveDetector:
         near_ordinary, _ = self._usual.nearest(v)
         near, owner = self._asked.nearest(v)
         k = self.kinds[owner] if near < near_ordinary else None
+        asks = False
         if min(near, near_ordinary) > self.radius:
+            before = len(self.kinds)
             says, kind = self._unfamiliar(c, x, v, now)
+            asks = len(self.kinds) > before
         elif k is None:
             says, kind = NORMAL, None
             self.ordinary.append(x)
@@ -184,12 +197,23 @@ class LiveDetector:
             k.rows.append(x)
             if near > self.radius / 2 and c.src == k.facts["senders"][0]:
                 self._asked.add(v, k.id)
+            if k.attack is False and self._too_many(k, now):
+                k.attack, k.answered_at, k.asked_at, k.again = None, None, now, k.again + 1
+                k.facts = k.facts | {"connections": k.limit, "seconds": round(now - k.times[0], 1)}
+                k.limit *= AGAIN
+                k.times = deque(maxlen=k.limit)
+                asks = True
             if k.attack is None:
                 says = ASKING
             else:
                 k.own.append(self._learn(x, k.attack) == k.attack)
                 says = ATTACK if k.attack else NORMAL
-        return Verdict(says, kind, perf_counter_ns() - start, level)
+        return Verdict(says, kind, perf_counter_ns() - start, level, asks)
+
+    @staticmethod
+    def _too_many(k: Kind, now: float) -> bool:
+        k.times.append(now)
+        return len(k.times) == k.limit and now - k.times[0] <= RECENT_S
 
     def _unfamiliar(self, c: Connection, x: dict, v: np.ndarray, now: float) -> tuple[str, int | None]:
         recent = self._recent
@@ -205,7 +229,8 @@ class LiveDetector:
         about = facts([r[1] for r in group], [r[2] for r in group])
         kind = next((k for k in self.waiting if k.facts["senders"][0] == about["senders"][0]), None)
         if kind is None:
-            kind = Kind(len(self.kinds), now, about)
+            limit = AGAIN * self.group_size
+            kind = Kind(len(self.kinds), now, about, limit=limit, times=deque(maxlen=limit))
             self.kinds.append(kind)
         for r in reversed(group):  # the newest first: what comes next resembles it most
             if self._asked.nearest_of(kind.id, r[3]) > self.radius / 2:
@@ -220,9 +245,9 @@ class LiveDetector:
     def answer(self, kind_id: int, attack: bool, now: float) -> int:
         """The person's answer to a question, or a change of mind. Returns how many connections it taught."""
         kind = self.kinds[kind_id]
-        changed = kind.attack is not None and kind.attack != attack
         if kind.attack == attack:
             return 0
+        changed = kind.taught is not None and kind.taught != attack
         kind.attack, kind.answered_at = attack, now
         kind.own.clear()
         if changed:
@@ -230,6 +255,7 @@ class LiveDetector:
             for x in self.first_rows:
                 self._learn(x, False)
             for k in self.kinds:
+                k.taught = None
                 if k.attack is not None:
                     self._teach(k)
         else:
@@ -237,6 +263,7 @@ class LiveDetector:
         return len(kind.rows)
 
     def _teach(self, kind: Kind) -> None:
+        kind.taught = kind.attack
         other = list(self.ordinary) if kind.attack else [x for k in self.kinds if k.attack for x in k.rows]
         for j, x in enumerate(kind.rows):
             self._learn(x, kind.attack)

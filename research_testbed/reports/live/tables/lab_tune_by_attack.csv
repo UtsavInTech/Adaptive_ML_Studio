@@ -1,0 +1,29 @@
+learn,group,day,attack,connections,caught,asking,questions
+5000,15,tuesday,FTP-Patator,3972,3913,43,1
+5000,15,tuesday,SSH-Patator,2961,2917,19,2
+5000,15,wednesday,DoS GoldenEye,7567,6515,1004,3
+5000,15,wednesday,DoS Hulk,158468,150267,7418,2
+5000,15,wednesday,DoS Slowhttptest,1740,425,420,4
+5000,15,wednesday,DoS Slowloris,3859,3242,347,4
+5000,15,wednesday,Heartbleed,11,0,0,0
+5000,30,tuesday,FTP-Patator,3972,3903,38,1
+5000,30,tuesday,SSH-Patator,2961,2897,26,1
+5000,30,wednesday,DoS GoldenEye,7567,7183,294,1
+5000,30,wednesday,DoS Hulk,158468,152452,5230,2
+5000,30,wednesday,DoS Slowhttptest,1740,689,139,2
+5000,30,wednesday,DoS Slowloris,3859,3080,446,4
+5000,30,wednesday,Heartbleed,11,0,0,0
+10000,15,tuesday,FTP-Patator,3972,3903,53,1
+10000,15,tuesday,SSH-Patator,2961,2913,19,2
+10000,15,wednesday,DoS GoldenEye,7567,6533,1004,3
+10000,15,wednesday,DoS Hulk,158468,150272,7410,2
+10000,15,wednesday,DoS Slowhttptest,1740,442,420,4
+10000,15,wednesday,DoS Slowloris,3859,3190,382,4
+10000,15,wednesday,Heartbleed,11,0,0,0
+10000,30,tuesday,FTP-Patator,3972,3903,38,1
+10000,30,tuesday,SSH-Patator,2961,2897,26,1
+10000,30,wednesday,DoS GoldenEye,7567,7186,294,1
+10000,30,wednesday,DoS Hulk,158468,150260,7400,1
+10000,30,wednesday,DoS Slowhttptest,1740,673,139,2
+10000,30,wednesday,DoS Slowloris,3859,3074,446,4
+10000,30,wednesday,Heartbleed,11,0,0,0
