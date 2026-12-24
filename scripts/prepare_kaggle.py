@@ -54,7 +54,9 @@ def main():
     parser.add_argument('--elec2-archive', type=Path)
     parser.add_argument('--occupancy-archive', type=Path)
     args = parser.parse_args()
-    for entry in json.loads((ROOT / 'data/catalog.json').read_text()):
+    for entry in json.loads((ROOT / 'data/catalog.json').read_text(encoding='utf-8')):
+        if 'kaggle.com' not in entry['download_url']:  # the network traffic has its own script, prepare_cicids2017.py
+            continue
         path = getattr(args, entry['id'] + '_archive')
         if path:
             archive = path.read_bytes()
