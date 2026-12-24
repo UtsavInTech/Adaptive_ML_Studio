@@ -24,6 +24,7 @@ from pydantic import ValidationError
 from adaptiveml.api.jobs import ExperimentJobs
 from adaptiveml.api.live import Hub, LiveRunManager
 from adaptiveml.api.testbed import router as testbed_router
+from adaptiveml.api.watch import make_router as watch_router
 from adaptiveml.config import ExperimentConfig, PhaseConfig, TrialConfig
 from adaptiveml.config.profiles import BUILTIN_PROFILES
 from adaptiveml.experiments.run import resolve_profiles
@@ -40,6 +41,7 @@ from adaptiveml.results import (
 from adaptiveml.stream.sea import SEA_THRESHOLDS, label_flip_fraction
 from adaptiveml.stream import dataset_scenario
 from adaptiveml.stream.static import DRIFT_KINDS, catalog
+from adaptiveml.watch.session import Watch
 
 PRESETS_DIR = Path(__file__).resolve().parents[2] / "presets"
 FRONTEND_DIST = REPO_ROOT / "frontend" / "dist"
@@ -48,6 +50,7 @@ TRACEABILITY = REPO_ROOT / "docs" / "traceability.yaml"
 hub = Hub()
 live = LiveRunManager(hub)
 jobs = ExperimentJobs(hub.publish)
+watch = Watch(hub.publish)
 
 
 @asynccontextmanager
@@ -56,6 +59,7 @@ async def lifespan(_: FastAPI):
     hub.loop = asyncio.get_running_loop()
     yield
     live.shutdown()
+    watch.shutdown()
 
 
 app = FastAPI(title="AdaptiveML Studio API", version="0.1.0", lifespan=lifespan)
@@ -118,10 +122,15 @@ def _pin_dataset(cfg: TrialConfig) -> TrialConfig:
 
 
 def _guard_idle(for_live: bool) -> None:
+    if watch.active:
+        raise HTTPException(409, "the live detector is running; stop it first (runs never share the CPU)")
     if live.active:
         raise HTTPException(409, "a live run is in progress; stop it first (runs never share the CPU)")
     if jobs.active:
         raise HTTPException(409, "an experiment is running; wait for it or stop it (runs never share the CPU)")
+
+
+app.include_router(watch_router(watch, lambda: _guard_idle(for_live=True)))
 
 
 # ---------------------------------------------------------------- meta
@@ -133,6 +142,7 @@ def health() -> dict:
         "river": importlib.metadata.version("river"),
         "live_active": live.active,
         "experiment_active": jobs.active,
+        "watch_active": watch.active,
     }
 
 

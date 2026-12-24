@@ -1,0 +1,262 @@
+"""Ours, live: judge every connection, ask a person about what is new, and learn from the answer.
+
+In the experiments every connection comes with its right answer sooner or later. On a live network
+nobody supplies one. So the live detector has two sources of truth, and learns from nothing else:
+
+1. **The first `learn_first` connections count as normal.** Somebody starts the detector at a quiet
+   moment; from these it learns what ordinary traffic looks like here.
+2. **A person's answers.** When `group_size` connections that resemble nothing it knows turn up within
+   `RECENT_S` seconds, all alike or all from one sender, it asks one question about the whole group: is
+   this an attack?
+
+How a connection is judged:
+- like ordinary traffic from the learning time, or like something the person has answered → that answer;
+- like a group that is waiting for an answer → "asking";
+- like both ordinary traffic and an attack, or like nothing known → the model decides.
+
+The model is "Ours" from the results: the same tree, drift detection and effort controller, with the
+small device's limits. It learns every connection whose kind is known, including those that came while
+the question waited. A connection the model had to decide is judged but never learned from: a guess is
+not a fact.
+
+An answer teaches many connections of one sort at once, and a model that sees nothing but attacks for a
+while ends up calling everything an attack. So between them it practises kept connections of the other
+sort, one for one.
+
+One sender doing one thing is one question. An attack changes as it gets going (its sender's numbers
+climb), so a group may grow with it, and a second group from the same sender joins the question that is
+still waiting. Addresses are used for this grouping and shown to the person; they are never an input.
+
+"Alike" is a distance: the mean difference over the 83 numbers of the connection (on a log scale, so
+that 10 against 20 counts like 1,000 against 2,000), plus `SENDER_WEIGHT` for the sender's three.
+
+An answer can be changed. Then everything learned is thrown away and learned again from the kept
+connections with the right answers: a wrong answer leaves no trace.
+"""
+from __future__ import annotations
+
+from collections import Counter, deque
+from dataclasses import dataclass, field
+from statistics import median
+from time import perf_counter_ns
+
+import numpy as np
+
+from adaptiveml.config import EvaluationConfig, FeatureSelectionConfig, PipelineConfig, TrialConfig, derive_seed
+from adaptiveml.config.profiles import SMALL_SIM, apply_profile, per_sample_budget_ns
+from adaptiveml.effort_controller import EffortController
+from adaptiveml.pipeline import MethodPipeline, method_spec
+from adaptiveml.review import Reviewer
+from adaptiveml.watch import connections, senders
+from adaptiveml.watch.connections import Connection
+
+FEATURES = (*connections.FEATURES, *senders.FEATURES)
+SENDER_WEIGHT = 0.5
+KEEP = 400          # connections kept per kind, to learn from when an answer comes or changes
+RECENT, RECENT_S = 200, 60  # unfamiliar connections remembered while waiting for more of the same
+PRACTICE_ROWS = 50  # how the model does on its own is reported over this many connections of a kind
+NORMAL, ATTACK, ASKING = "normal", "attack", "asking"
+
+_SCALE = np.array([1 / len(connections.FEATURES)] * len(connections.FEATURES) + [SENDER_WEIGHT] * len(senders.FEATURES), dtype=np.float32)
+
+
+def vector(x: dict) -> np.ndarray:
+    """A connection as a point: the distance between two is the sum of absolute differences."""
+    return Reviewer.squash(np.fromiter((x[f] for f in FEATURES), dtype=np.float64, count=len(FEATURES))) * _SCALE
+
+
+@dataclass(slots=True)
+class Kind:
+    """A group of connections alike that the person was asked about."""
+
+    id: int
+    asked_at: float
+    facts: dict
+    attack: bool | None = None  # None until answered
+    answered_at: float | None = None
+    seen: int = 0
+    rows: deque = field(default_factory=lambda: deque(maxlen=KEEP))
+    own: deque = field(default_factory=lambda: deque(maxlen=PRACTICE_ROWS))  # did the model alone say the same?
+
+
+@dataclass(frozen=True, slots=True)
+class Verdict:
+    says: str                 # normal, attack or asking
+    kind: int | None          # the question it belongs to
+    ns: int                   # computing time, learning included
+    level: str | None = None  # the effort spent, once the learning is over
+
+
+class LiveDetector:
+    def __init__(self, *, learn_first: int = 250, group_size: int = 15, radius: float = 0.5, seed: int = 11):
+        self.learn_first, self.group_size, self.radius, self.seed = learn_first, group_size, radius, seed
+        self.kinds: list[Kind] = []
+        self.first_rows: list[dict] = []       # the learning connections
+        self._centres = np.empty((0, len(FEATURES)), dtype=np.float32)
+        self._owner: list[int] = []            # per centre: the kind's id, or -1 for ordinary traffic
+        self.ordinary: deque = deque(maxlen=KEEP)  # ordinary connections to practise between attacks
+        self._recent: deque = deque(maxlen=RECENT)
+        self.unfamiliar = 0                    # connections that resembled nothing and were too few to ask about
+        self.own: deque = deque(maxlen=PRACTICE_ROWS)  # did the model alone call ordinary traffic normal?
+        self._start_model()
+
+    # ------------------------------------------------------------------ the model
+    def _start_model(self) -> None:
+        # All inputs stay in use: in the learning rows there is only normal traffic, so nothing says yet
+        # which inputs tell an attack apart.
+        cfg = TrialConfig(methods=("effort",), profile=SMALL_SIM, evaluation=EvaluationConfig(warmup=self.learn_first),
+                          pipeline=PipelineConfig(feature_selection=FeatureSelectionConfig(k=len(FEATURES))))
+        self.pipe = MethodPipeline(method_spec("effort", apply_profile(cfg.pipeline, cfg.profile, cap_model_memory=False)), FEATURES,
+                                   warmup=self.learn_first, seed=derive_seed(self.seed, "live"))
+        self.control = EffortController(self.pipe, cfg.controller, cfg.profile.budgets, per_sample_budget_ns(cfg.profile, None))
+        self.learned = 0
+
+    def _learn(self, x: dict, attack: bool) -> bool:
+        """Learn one connection. Returns what the model said about it just before."""
+        said, _, _ = self.control.process(self.learned, x, attack)
+        self.learned += 1
+        self.pipe.events.clear()
+        return bool(said)
+
+    def _guess(self, x: dict) -> bool:
+        active = self.pipe.active
+        _, scaled = self.pipe.pre.transform(x, active.features)
+        said = active.model.predict_one(scaled)
+        return bool(said)
+
+    # ------------------------------------------------------------------ one connection
+    @property
+    def ready(self) -> bool:
+        return self.learned >= self.learn_first
+
+    def judge(self, c: Connection, sender: tuple[float, float, float], now: float) -> Verdict:
+        start = perf_counter_ns()
+        x = c.x | dict(zip(senders.FEATURES, sender))
+        v = vector(x)
+        if not self.ready:
+            self.first_rows.append(x)
+            self.ordinary.append(x)
+            if self._resembles(v)[1] > self.radius / 2:
+                self._add_centre(v, -1)
+            self._learn(x, False)
+            return Verdict(NORMAL, None, perf_counter_ns() - start)
+        level = self.control.levels[self.control.level].name
+        owner, near, near_ordinary = self._resembles(v)
+        k = None if owner is None or owner < 0 else self.kinds[owner]
+        if owner is None:
+            says, kind = self._unfamiliar(c, x, v, now)
+        elif k is None:
+            says, kind = NORMAL, None
+            self.ordinary.append(x)
+            self.own.append(not self._learn(x, False))
+        elif near_ordinary <= self.radius and k.attack is not False:  # it could be either
+            says, kind = ATTACK if self._guess(x) else NORMAL, None
+        else:
+            kind = k.id
+            k.seen += 1
+            k.rows.append(x)
+            if near > self.radius / 2 and c.src == k.facts["senders"][0]:
+                self._add_centre(v, k.id)
+            if k.attack is None:
+                says = ASKING
+            else:
+                k.own.append(self._learn(x, k.attack) == k.attack)
+                says = ATTACK if k.attack else NORMAL
+        return Verdict(says, kind, perf_counter_ns() - start, level)
+
+    def _resembles(self, v: np.ndarray) -> tuple[int | None, float, float]:
+        """Whose traffic is closest (a question's id, -1 for ordinary, None if nothing is within the radius),
+        its distance, and the distance to the closest ordinary traffic."""
+        if not len(self._centres):
+            return None, np.inf, np.inf
+        d = np.abs(self._centres - v).sum(axis=1)
+        k = int(d.argmin())
+        ordinary = d[np.array(self._owner) < 0]
+        return (self._owner[k] if d[k] <= self.radius else None), float(d[k]), float(ordinary.min()) if len(ordinary) else np.inf
+
+    def _add_centre(self, v: np.ndarray, owner: int) -> None:
+        self._centres = np.vstack([self._centres, v])
+        self._owner.append(owner)
+
+    def _unfamiliar(self, c: Connection, x: dict, v: np.ndarray, now: float) -> tuple[str, int | None]:
+        recent = self._recent
+        recent.append((now, c, x, v))
+        while recent[0][0] < now - RECENT_S:
+            recent.popleft()
+        group = [r for r in recent if r[1].src == c.src]
+        if len(group) < self.group_size:
+            group = [r for r in recent if np.abs(r[3] - v).sum() <= self.radius]
+        if len(group) < self.group_size:
+            self.unfamiliar += 1
+            return (ATTACK if self._guess(x) else NORMAL), None
+        about = facts([r[1] for r in group], [r[2] for r in group])
+        kind = next((k for k in self.waiting if k.facts["senders"][0] == about["senders"][0]), None)
+        if kind is None:
+            kind = Kind(len(self.kinds), now, about)
+            self.kinds.append(kind)
+        for r in reversed(group):  # the newest first: what comes next resembles it most
+            if self._distance_to(kind.id, r[3]) > self.radius / 2:
+                self._add_centre(r[3], kind.id)
+        kind.seen += len(group)
+        kind.rows.extend(r[2] for r in group)
+        taken = {id(r) for r in group}
+        self._recent = deque((r for r in recent if id(r) not in taken), maxlen=RECENT)
+        return ASKING, kind.id
+
+    def _distance_to(self, owner: int, v: np.ndarray) -> float:
+        mine = [k for k, o in enumerate(self._owner) if o == owner]
+        return float(np.abs(self._centres[mine] - v).sum(axis=1).min()) if mine else np.inf
+
+    # ------------------------------------------------------------------ the person
+    def answer(self, kind_id: int, attack: bool, now: float) -> int:
+        """The person's answer to a question, or a change of mind. Returns how many connections it taught."""
+        kind = self.kinds[kind_id]
+        changed = kind.attack is not None and kind.attack != attack
+        if kind.attack == attack:
+            return 0
+        kind.attack, kind.answered_at = attack, now
+        kind.own.clear()
+        if changed:
+            self._start_model()
+            for x in self.first_rows:
+                self._learn(x, False)
+            for k in self.kinds:
+                if k.attack is not None:
+                    self._teach(k)
+        else:
+            self._teach(kind)
+        return len(kind.rows)
+
+    def _teach(self, kind: Kind) -> None:
+        other = list(self.ordinary) if kind.attack else [x for k in self.kinds if k.attack for x in k.rows]
+        for j, x in enumerate(kind.rows):
+            self._learn(x, kind.attack)
+            if other:
+                self._learn(other[-1 - j % len(other)], not kind.attack)
+
+    @property
+    def usual(self) -> int | None:
+        """How many connections an ordinary sender finishes in ten seconds, from the learning time."""
+        return round(median(x[senders.FEATURES[0]] for x in self.first_rows)) if self.ready else None
+
+    @property
+    def waiting(self) -> list[Kind]:
+        return [k for k in self.kinds if k.attack is None]
+
+
+def facts(group: list[Connection], rows: list[dict]) -> dict:
+    """What a person needs to decide, in numbers they can picture."""
+    ports = Counter(c.dst_port for c in group)
+    return {
+        "connections": len(group),
+        "senders": [s for s, _ in Counter(c.src for c in group).most_common(3)],
+        "sender_count": len({c.src for c in group}),
+        "ports": len(ports),
+        "port": ports.most_common(1)[0][0],
+        "seconds": round((group[-1].end_us - group[0].end_us) / 1e6, 1),
+        "sender_connections": int(median(x[senders.FEATURES[0]] for x in rows)),
+        "refused": round(sum(senders.refused(x) for x in rows) / len(rows), 2),
+        "sent": int(median(x["Total Length of Fwd Packet"] for x in rows)),
+        "received": int(median(x["Total Length of Bwd Packet"] for x in rows)),
+        "ms": round(median(x["Flow Duration"] for x in rows) / 1e3, 1),
+    }

@@ -9,13 +9,14 @@ from adaptiveml.watch import practice
 
 @pytest.fixture(autouse=True)
 def small_and_out_of_the_way(monkeypatch):
-    """Short attacks on another port, so a test never meets a practice network that is already running."""
+    """Short attacks on another address and port, so a test never disturbs a live session."""
     if practice.supported_here() is not None:
         pytest.skip(practice.supported_here())
+    monkeypatch.setattr(practice, "SITE", "127.0.0.110")
     monkeypatch.setattr(practice, "PORT", 18_080)
-    monkeypatch.setattr(practice, "SCAN_PORTS", 40)
-    monkeypatch.setattr(practice, "GUESSES", 12)
-    monkeypatch.setattr(practice, "FLOOD_REQUESTS", 20)
+    for name, value in dict(SCAN_PORTS=40, SCAN_PER_S=200, GUESSES=12, GUESSES_PER_S=100, FLOOD_REQUESTS=20,
+                            BACKUP_FILES=5, BACKUP_PER_S=50).items():
+        monkeypatch.setattr(practice, name, value)
 
 
 def on_site(job):
@@ -41,11 +42,14 @@ def on_site(job):
 def test_the_attacker_cannot_be_pointed_at_another_computer(monkeypatch):
     for elsewhere in ("192.168.1.1", "8.8.8.8", "10.0.0.5"):
         monkeypatch.setattr(practice, "SITE", elsewhere)
-        for kind in practice.ATTACKS:
+        with pytest.raises(PermissionError):
+            practice._target()
+        for kind in (*practice.ATTACKS, *practice.HARMLESS):
             with pytest.raises(PermissionError):
-                practice._target()
-                asyncio.run(practice.attack(kind))
-    assert all(a.startswith("127.") for a in (*practice.VISITORS, practice.ATTACKER))
+                asyncio.run(practice.act(kind))
+        with pytest.raises(PermissionError):
+            asyncio.run(practice.Website().start())
+    assert all(a.startswith("127.") for a in (*practice.VISITORS, practice.OFFICE, *practice.ATTACKERS))
 
 
 def test_visitors_get_pages_and_only_the_right_password_works():
@@ -69,18 +73,18 @@ def test_every_plan_a_visitor_can_make_is_answered():
     assert all(practice.Website._answer(m, path, b"")[0][:3] in ("200", "401") for p in plans for m, path, _, _ in p)
 
 
-@pytest.mark.parametrize(("kind", "tried"), [("scan", 40), ("guess", 12), ("flood", 20)])
-def test_each_practice_attack_really_connects_and_ends_by_itself(kind, tried):
+@pytest.mark.parametrize(("kind", "tried"), [("scan", 40), ("guess", 12), ("flood", 20), ("backup", 5)])
+def test_each_practice_event_really_connects_and_ends_by_itself(kind, tried):
     async def job(site, sources):
-        return await asyncio.wait_for(practice.attack(kind), 20), sources
+        return await asyncio.wait_for(practice.act(kind, turn=3), 20), sources
 
     count, sources = on_site(job)
     assert count == tried
-    assert set(sources) <= {practice.ATTACKER}
+    assert set(sources) <= {practice.OFFICE if kind == "backup" else practice.ATTACKERS[3]}
     if kind != "scan":  # a scan mostly meets closed doors
         assert len(sources) == tried
 
 
-def test_an_unknown_attack_is_refused():
+def test_an_unknown_event_is_refused():
     with pytest.raises(ValueError):
-        asyncio.run(practice.attack("everything"))
+        asyncio.run(practice.act("everything"))

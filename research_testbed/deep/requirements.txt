@@ -1,0 +1,8 @@
+# Only for the deep-learning comparison on an NVIDIA card. The app itself does not need any of this.
+# Install into its own environment, so the backend's packages stay as they are:
+#   python -m venv research_testbed/deep/.venv
+#   research_testbed/deep/.venv/Scripts/python.exe -m pip install -r research_testbed/deep/requirements.txt
+torch @ https://download.pytorch.org/whl/cu132/torch-2.15.0%2Bcu132-cp312-cp312-win_amd64.whl
+numpy==2.4.6
+scipy==1.17.1
+scikit-learn==1.10.0
