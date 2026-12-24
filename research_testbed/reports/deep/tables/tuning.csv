@@ -1,0 +1,77 @@
+model,day,setting,attacks,caught,caught_share,false_alarms,false_share,mistakes,training_s,blocks_learned
+network,wednesday,"{""widths"": [256, 128], ""dropout"": 0.1, ""epochs"": 2, ""lr"": 0.001, ""weight_decay"": 0.0001}",171645,0,0.0,1,3e-06,171646,1.8,
+network,wednesday,"{""widths"": [256, 128], ""dropout"": 0.1, ""epochs"": 2, ""lr"": 0.0003, ""weight_decay"": 0.0001}",171645,0,0.0,0,0.0,171645,0.4,
+network,wednesday,"{""widths"": [256, 128], ""dropout"": 0.1, ""epochs"": 8, ""lr"": 0.001, ""weight_decay"": 0.0001}",171645,0,0.0,1,3e-06,171646,1.9,
+network,wednesday,"{""widths"": [256, 128], ""dropout"": 0.1, ""epochs"": 8, ""lr"": 0.0003, ""weight_decay"": 0.0001}",171645,0,0.0,1,3e-06,171646,1.7,
+network,wednesday,"{""widths"": [256, 128], ""dropout"": 0.3, ""epochs"": 2, ""lr"": 0.001, ""weight_decay"": 0.0001}",171645,0,0.0,1,3e-06,171646,0.4,
+network,wednesday,"{""widths"": [256, 128], ""dropout"": 0.3, ""epochs"": 2, ""lr"": 0.0003, ""weight_decay"": 0.0001}",171645,0,0.0,0,0.0,171645,0.4,
+network,wednesday,"{""widths"": [256, 128], ""dropout"": 0.3, ""epochs"": 8, ""lr"": 0.001, ""weight_decay"": 0.0001}",171645,0,0.0,1,3e-06,171646,1.6,
+network,wednesday,"{""widths"": [256, 128], ""dropout"": 0.3, ""epochs"": 8, ""lr"": 0.0003, ""weight_decay"": 0.0001}",171645,0,0.0,1,3e-06,171646,1.6,
+network,wednesday,"{""widths"": [512, 256, 128], ""dropout"": 0.1, ""epochs"": 2, ""lr"": 0.001, ""weight_decay"": 0.0001}",171645,0,0.0,1,3e-06,171646,0.5,
+network,wednesday,"{""widths"": [512, 256, 128], ""dropout"": 0.1, ""epochs"": 2, ""lr"": 0.0003, ""weight_decay"": 0.0001}",171645,0,0.0,0,0.0,171645,0.5,
+network,wednesday,"{""widths"": [512, 256, 128], ""dropout"": 0.1, ""epochs"": 8, ""lr"": 0.001, ""weight_decay"": 0.0001}",171645,0,0.0,0,0.0,171645,1.9,
+network,wednesday,"{""widths"": [512, 256, 128], ""dropout"": 0.1, ""epochs"": 8, ""lr"": 0.0003, ""weight_decay"": 0.0001}",171645,0,0.0,1,3e-06,171646,1.9,
+network,wednesday,"{""widths"": [512, 256, 128], ""dropout"": 0.3, ""epochs"": 2, ""lr"": 0.001, ""weight_decay"": 0.0001}",171645,0,0.0,1,3e-06,171646,0.5,
+network,wednesday,"{""widths"": [512, 256, 128], ""dropout"": 0.3, ""epochs"": 2, ""lr"": 0.0003, ""weight_decay"": 0.0001}",171645,0,0.0,0,0.0,171645,0.4,
+network,wednesday,"{""widths"": [512, 256, 128], ""dropout"": 0.3, ""epochs"": 8, ""lr"": 0.001, ""weight_decay"": 0.0001}",171645,0,0.0,0,0.0,171645,1.9,
+network,wednesday,"{""widths"": [512, 256, 128], ""dropout"": 0.3, ""epochs"": 8, ""lr"": 0.0003, ""weight_decay"": 0.0001}",171645,0,0.0,1,3e-06,171646,1.9,
+memory,wednesday,"{""width"": 64, ""dropout"": 0.1, ""epochs"": 4, ""lr"": 0.001}",171645,0,0.0,4,1.2e-05,171649,1.5,
+memory,wednesday,"{""width"": 64, ""dropout"": 0.1, ""epochs"": 4, ""lr"": 0.0003}",171645,0,0.0,0,0.0,171645,0.7,
+memory,wednesday,"{""width"": 64, ""dropout"": 0.1, ""epochs"": 12, ""lr"": 0.001}",171645,0,0.0,10,3.1e-05,171655,2.0,
+memory,wednesday,"{""width"": 64, ""dropout"": 0.1, ""epochs"": 12, ""lr"": 0.0003}",171645,0,0.0,3,9e-06,171648,2.1,
+memory,wednesday,"{""width"": 128, ""dropout"": 0.1, ""epochs"": 4, ""lr"": 0.001}",171645,0,0.0,10,3.1e-05,171655,0.8,
+memory,wednesday,"{""width"": 128, ""dropout"": 0.1, ""epochs"": 4, ""lr"": 0.0003}",171645,0,0.0,1,3e-06,171646,0.7,
+memory,wednesday,"{""width"": 128, ""dropout"": 0.1, ""epochs"": 12, ""lr"": 0.001}",171645,0,0.0,4,1.2e-05,171649,2.3,
+memory,wednesday,"{""width"": 128, ""dropout"": 0.1, ""epochs"": 12, ""lr"": 0.0003}",171645,0,0.0,10,3.1e-05,171655,2.2,
+normal-only,wednesday,"{""narrow"": 8, ""epochs"": 6, ""lr"": 0.001, ""share"": 0.0005}",171645,47,0.000274,387,0.001191,171985,1.2,
+normal-only,wednesday,"{""narrow"": 8, ""epochs"": 6, ""lr"": 0.001, ""share"": 0.002}",171645,2334,0.013598,1172,0.003606,170483,1.1,
+normal-only,wednesday,"{""narrow"": 8, ""epochs"": 6, ""lr"": 0.001, ""share"": 0.01}",171645,7107,0.041405,6614,0.020351,171152,1.1,
+normal-only,wednesday,"{""narrow"": 24, ""epochs"": 6, ""lr"": 0.001, ""share"": 0.0005}",171645,2117,0.012334,469,0.001443,169997,1.1,
+normal-only,wednesday,"{""narrow"": 24, ""epochs"": 6, ""lr"": 0.001, ""share"": 0.002}",171645,2199,0.012811,852,0.002622,170298,1.3,
+normal-only,wednesday,"{""narrow"": 24, ""epochs"": 6, ""lr"": 0.001, ""share"": 0.01}",171645,7530,0.04387,8293,0.025517,172408,1.3,
+keeps learning,tuesday,"{""lr"": 0.001, ""steps"": 1, ""old"": 96}",6933,6835,0.985865,2,6e-06,100,0.2,
+keeps learning,tuesday,"{""lr"": 0.001, ""steps"": 1, ""old"": 224}",6933,6820,0.983701,2,6e-06,115,0.2,
+keeps learning,tuesday,"{""lr"": 0.001, ""steps"": 3, ""old"": 96}",6933,6860,0.989471,2,6e-06,75,0.2,
+keeps learning,tuesday,"{""lr"": 0.001, ""steps"": 3, ""old"": 224}",6933,6879,0.992211,2,6e-06,56,0.2,
+keeps learning,tuesday,"{""lr"": 0.0003, ""steps"": 1, ""old"": 96}",6933,6789,0.97923,1,3e-06,145,0.2,
+keeps learning,tuesday,"{""lr"": 0.0003, ""steps"": 1, ""old"": 224}",6933,6812,0.982547,1,3e-06,122,0.2,
+keeps learning,tuesday,"{""lr"": 0.0003, ""steps"": 3, ""old"": 96}",6933,6850,0.988028,0,0.0,83,0.2,
+keeps learning,tuesday,"{""lr"": 0.0003, ""steps"": 3, ""old"": 224}",6933,6857,0.989038,0,0.0,76,0.2,
+keeps learning,wednesday,"{""lr"": 0.001, ""steps"": 1, ""old"": 96}",171645,170979,0.99612,69,0.000212,735,0.4,
+keeps learning,wednesday,"{""lr"": 0.001, ""steps"": 1, ""old"": 224}",171645,171061,0.996598,22,6.8e-05,606,0.4,
+keeps learning,wednesday,"{""lr"": 0.001, ""steps"": 3, ""old"": 96}",171645,171398,0.998561,32,9.8e-05,279,0.4,
+keeps learning,wednesday,"{""lr"": 0.001, ""steps"": 3, ""old"": 224}",171645,171414,0.998654,13,4e-05,244,0.4,
+keeps learning,wednesday,"{""lr"": 0.0003, ""steps"": 1, ""old"": 96}",171645,171053,0.996551,56,0.000172,648,0.4,
+keeps learning,wednesday,"{""lr"": 0.0003, ""steps"": 1, ""old"": 224}",171645,171090,0.996767,31,9.5e-05,586,0.4,
+keeps learning,wednesday,"{""lr"": 0.0003, ""steps"": 3, ""old"": 96}",171645,171367,0.99838,27,8.3e-05,305,0.4,
+keeps learning,wednesday,"{""lr"": 0.0003, ""steps"": 3, ""old"": 224}",171645,171369,0.998392,14,4.3e-05,290,0.4,
+keeps learning (small),tuesday,"{""lr"": 0.003, ""steps"": 1, ""old"": 32, ""kept"": 5000}",6933,6828,0.984855,14,4.4e-05,119,1.5,
+keeps learning (small),tuesday,"{""lr"": 0.003, ""steps"": 1, ""old"": 96, ""kept"": 5000}",6933,6842,0.986874,16,5.1e-05,107,0.2,
+keeps learning (small),tuesday,"{""lr"": 0.001, ""steps"": 1, ""old"": 32, ""kept"": 5000}",6933,6828,0.984855,7,2.2e-05,112,0.2,
+keeps learning (small),tuesday,"{""lr"": 0.001, ""steps"": 1, ""old"": 96, ""kept"": 5000}",6933,6846,0.987451,1,3e-06,88,0.2,
+keeps learning (small),tuesday,"{""lr"": 0.0003, ""steps"": 1, ""old"": 32, ""kept"": 5000}",6933,6818,0.983413,2,6e-06,117,0.2,
+keeps learning (small),tuesday,"{""lr"": 0.0003, ""steps"": 1, ""old"": 96, ""kept"": 5000}",6933,6825,0.984422,2,6e-06,110,0.3,
+keeps learning (small),wednesday,"{""lr"": 0.003, ""steps"": 1, ""old"": 32, ""kept"": 5000}",171645,171055,0.996563,222,0.000683,812,0.4,
+keeps learning (small),wednesday,"{""lr"": 0.003, ""steps"": 1, ""old"": 96, ""kept"": 5000}",171645,171226,0.997559,94,0.000289,513,0.4,
+keeps learning (small),wednesday,"{""lr"": 0.001, ""steps"": 1, ""old"": 32, ""kept"": 5000}",171645,170959,0.996003,171,0.000526,857,0.4,
+keeps learning (small),wednesday,"{""lr"": 0.001, ""steps"": 1, ""old"": 96, ""kept"": 5000}",171645,171013,0.996318,97,0.000298,729,0.4,
+keeps learning (small),wednesday,"{""lr"": 0.0003, ""steps"": 1, ""old"": 32, ""kept"": 5000}",171645,170841,0.995316,169,0.00052,973,0.4,
+keeps learning (small),wednesday,"{""lr"": 0.0003, ""steps"": 1, ""old"": 96, ""kept"": 5000}",171645,170891,0.995607,89,0.000274,843,0.4,
+learns when it matters,tuesday,"{""lr"": 0.003, ""steps"": 1, ""old"": 96, ""kept"": 5000, ""calm"": 1}",6933,6826,0.984567,10,3.2e-05,117,1.7,0.241
+learns when it matters,tuesday,"{""lr"": 0.003, ""steps"": 1, ""old"": 96, ""kept"": 5000, ""calm"": 4}",6933,6835,0.985865,5,1.6e-05,103,0.2,0.3525
+learns when it matters,tuesday,"{""lr"": 0.003, ""steps"": 1, ""old"": 96, ""kept"": 5000, ""calm"": 16}",6933,6834,0.98572,9,2.9e-05,108,0.2,0.4015
+learns when it matters,wednesday,"{""lr"": 0.003, ""steps"": 1, ""old"": 96, ""kept"": 5000, ""calm"": 1}",171645,171141,0.997064,144,0.000443,648,0.4,0.1803
+learns when it matters,wednesday,"{""lr"": 0.003, ""steps"": 1, ""old"": 96, ""kept"": 5000, ""calm"": 4}",171645,171258,0.997745,99,0.000305,486,0.4,0.305
+learns when it matters,wednesday,"{""lr"": 0.003, ""steps"": 1, ""old"": 96, ""kept"": 5000, ""calm"": 16}",171645,171220,0.997524,92,0.000283,517,0.4,0.456
+keeps learning (small) new each day,tuesday,"{""lr"": 0.01, ""steps"": 1, ""old"": 96, ""kept"": 5000}",6933,6760,0.975047,42,0.000133,215,0.0,1.0
+keeps learning (small) new each day,tuesday,"{""lr"": 0.003, ""steps"": 1, ""old"": 96, ""kept"": 5000}",6933,6803,0.981249,38,0.000121,168,0.0,1.0
+keeps learning (small) new each day,tuesday,"{""lr"": 0.001, ""steps"": 1, ""old"": 96, ""kept"": 5000}",6933,6805,0.981538,16,5.1e-05,144,0.0,1.0
+keeps learning (small) new each day,wednesday,"{""lr"": 0.01, ""steps"": 1, ""old"": 96, ""kept"": 5000}",171645,170511,0.993393,542,0.001668,1676,0.0,1.0
+keeps learning (small) new each day,wednesday,"{""lr"": 0.003, ""steps"": 1, ""old"": 96, ""kept"": 5000}",171645,170733,0.994687,277,0.000852,1189,0.0,1.0
+keeps learning (small) new each day,wednesday,"{""lr"": 0.001, ""steps"": 1, ""old"": 96, ""kept"": 5000}",171645,170715,0.994582,206,0.000634,1136,0.0,1.0
+learns when it matters new each day,tuesday,"{""lr"": 0.001, ""steps"": 1, ""old"": 96, ""kept"": 5000, ""calm"": 1}",6933,6564,0.946776,35,0.000111,404,0.0,0.2425
+learns when it matters new each day,tuesday,"{""lr"": 0.001, ""steps"": 1, ""old"": 96, ""kept"": 5000, ""calm"": 4}",6933,6662,0.960912,9,2.9e-05,280,0.0,0.3543
+learns when it matters new each day,tuesday,"{""lr"": 0.001, ""steps"": 1, ""old"": 96, ""kept"": 5000, ""calm"": 16}",6933,6698,0.966104,33,0.000105,268,0.0,0.4011
+learns when it matters new each day,wednesday,"{""lr"": 0.001, ""steps"": 1, ""old"": 96, ""kept"": 5000, ""calm"": 1}",171645,170039,0.990643,464,0.001428,2070,0.0,0.1879
+learns when it matters new each day,wednesday,"{""lr"": 0.001, ""steps"": 1, ""old"": 96, ""kept"": 5000, ""calm"": 4}",171645,170322,0.992292,358,0.001102,1681,0.0,0.316
+learns when it matters new each day,wednesday,"{""lr"": 0.001, ""steps"": 1, ""old"": 96, ""kept"": 5000, ""calm"": 16}",171645,170270,0.991989,350,0.001077,1725,0.0,0.5131

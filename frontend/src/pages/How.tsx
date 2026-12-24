@@ -102,8 +102,8 @@ export default function How() {
         <div>
           <h2>What if the person is wrong?</h2>
           <p>
-            It believes the answer, and makes mistakes until somebody notices. The answer can be changed at any time. Then it throws away what it learned
-            and learns again from the same connections with the right answer, which takes about a second.
+            It believes the answer, but not for ever. If something it was told is normal suddenly comes 20 times as often, it asks again. An answer can also
+            be changed at any time. Then it throws away what it learned and learns again from the same connections, which takes less than a second.
           </p>
           <p>A connection it had to decide by itself is never used for learning. A guess is not a fact.</p>
         </div>

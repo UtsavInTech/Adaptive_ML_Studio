@@ -1,0 +1,16 @@
+learn,group,day,attack,connections,caught,asking,questions
+10000,15,tuesday,FTP-Patator,3972,3903,53,1
+10000,15,tuesday,SSH-Patator,2961,2915,19,2
+10000,15,wednesday,DoS GoldenEye,7567,6533,1004,3
+10000,15,wednesday,DoS Hulk,158468,150272,7410,2
+10000,15,wednesday,DoS Slowhttptest,1740,442,420,4
+10000,15,wednesday,DoS Slowloris,3859,3190,382,4
+10000,15,wednesday,Heartbleed,11,0,0,0
+10000,15,thursday,Infiltration,36,6,1,1
+10000,15,thursday,Infiltration - Portscan,71767,65489,5446,8
+10000,15,thursday,Web Attack - Brute Force,73,0,1,0
+10000,15,thursday,Web Attack - SQL Injection,13,0,0,0
+10000,15,thursday,Web Attack - XSS,18,0,0,0
+10000,15,friday,Botnet,736,0,7,0
+10000,15,friday,DDoS,95144,93333,1786,2
+10000,15,friday,Portscan,159066,158813,161,4

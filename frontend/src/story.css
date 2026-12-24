@@ -267,6 +267,12 @@ html.present { font-size: 118%; }
 .late tbody th { width: 15rem; }
 .late small { display: block; font-size: 0.8125rem; color: var(--muted); margin-top: 0.15rem; }
 .late .meter-cell { min-height: 1.6rem; }
+.late.three, .late.bigger { max-width: none; }
+.late.three th, .late.three td, .late.bigger th, .late.bigger td { padding-right: 1.5rem; }
+.late .number { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.late .effort th { color: var(--ours-text); font-weight: 600; }
+.meter-cell.static .fill { background: var(--once); }
+.meter-cell.effort .fill { background: var(--ours); }
 
 /* ---------------------------------------------------------------- how it works, advanced */
 .loop { margin: 1.25rem 0 0; padding: 0; list-style: none; counter-reset: loop; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; }
@@ -344,7 +350,13 @@ html.present { font-size: 118%; }
   .late thead { display: none; }
   .late tbody th { padding: 0.8rem 0 0; font-weight: 600; }
   .late td { border: 0; padding: 0.4rem 0 0; }
-  .late td:first-of-type::before { content: "Thursday"; font-size: 0.8125rem; color: var(--muted); }
-  .late td:last-of-type::before { content: "Friday"; font-size: 0.8125rem; color: var(--muted); }
+  .late:not(.three, .bigger) td:first-of-type::before { content: "Thursday"; font-size: 0.8125rem; color: var(--muted); }
+  .late:not(.three, .bigger) td:last-of-type::before { content: "Friday"; font-size: 0.8125rem; color: var(--muted); }
+  .late.three td::before { content: attr(data-label); font-size: 0.8125rem; color: var(--muted); }
+  .late.bigger { display: table; min-width: 44rem; }
+  .late.bigger thead { display: table-header-group; }
+  .late.bigger tbody { display: table-row-group; }
+  .late.bigger tr { display: table-row; }
+  .late.bigger th, .late.bigger td { display: table-cell; padding: 0.7rem 1rem 0.7rem 0; border-top: 1px solid var(--border); }
   .late tr { padding-bottom: 0.8rem; }
 }

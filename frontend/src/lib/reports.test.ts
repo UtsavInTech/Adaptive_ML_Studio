@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { REPORTS, levels, onceCaught, parseCsv } from "./reports";
+import { REPORTS, bigger, biggerCost, levels, liveShare, liveVisits, onceCaught, parseCsv } from "./reports";
 import { comparison } from "./results";
 
 describe("the saved reports", () => {
@@ -31,6 +31,34 @@ describe("the saved reports", () => {
     expect(onceCaught("friday", "DDoS")!).toBeLessThan(0.01);
     expect(onceCaught("thursday")!).toBeLessThan(0.01);
     expect(onceCaught("friday", "nothing like it")).toBeNull();
+  });
+
+  it("still say what the live section says: ours knows an attack the second time, the frozen network never does", () => {
+    for (const attack of ["Password guessing", "Request flood"]) {
+      expect(liveShare("learn once", attack, 1)!).toBeLessThan(0.05);
+      expect(liveShare("ours", attack, 2)!).toBeGreaterThan(0.9);
+      expect(liveShare("no crowd", attack, 2)!).toBeLessThan(0.05);
+    }
+    expect(liveShare("ours", "Port scan", 2)!).toBeGreaterThan(0.99);
+    expect(liveVisits("ours")!.wrong).toBe(0);
+    expect(liveVisits("learn once")!.wrong).toBeGreaterThan(10);
+  });
+
+  it("still say what the section on bigger models says", () => {
+    for (const model of ["forest", "network"]) {
+      expect(bigger(model, "thursday")!.caught).toBeLessThan(0.01);
+      expect(bigger(model, "friday")!.caught).toBeGreaterThan(0.9);
+    }
+    const day = (model: string) => (bigger(`${model} new each day`, "thursday")!.mistakes + bigger(`${model} new each day`, "friday")!.mistakes) / 2;
+    const ours = comparison(REPORTS.heldout, [], "small_sim")!.sides.effort.mistakes;
+    expect(day("keeps learning (small)")).toBeLessThan(ours);
+    expect(day("learns when it matters")).toBeLessThan(ours);
+    expect(biggerCost("learns when it matters")!).toBeLessThan(biggerCost("keeps learning (small)")!);
+    expect(bigger("nothing like it", "friday")).toBeNull();
+  });
+
+  it("hold both days of the live detector on the lab network", () => {
+    expect(REPORTS.lab.map((r) => r.day)).toEqual(["thursday", "friday"]);
   });
 
   it("give the effort levels of both days", () => {

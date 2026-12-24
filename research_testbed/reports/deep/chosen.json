@@ -1,0 +1,112 @@
+{
+ "chosen_on": {
+  "tuesday": "keeps learning only",
+  "wednesday": "all"
+ },
+ "utc": "2026-12-24T17:23:02Z",
+ "settings": {
+  "network": {
+   "widths": [
+    256,
+    128
+   ],
+   "dropout": 0.1,
+   "epochs": 2,
+   "lr": 0.0003,
+   "weight_decay": 0.0001
+  },
+  "memory": {
+   "width": 64,
+   "dropout": 0.1,
+   "epochs": 4,
+   "lr": 0.0003
+  },
+  "normal-only": {
+   "narrow": 24,
+   "epochs": 6,
+   "lr": 0.001,
+   "share": 0.0005
+  },
+  "keeps learning": {
+   "lr": 0.001,
+   "steps": 3,
+   "old": 224,
+   "start": {
+    "widths": [
+     256,
+     128
+    ],
+    "dropout": 0.1,
+    "epochs": 2,
+    "lr": 0.0003,
+    "weight_decay": 0.0001
+   }
+  },
+  "keeps learning (small)": {
+   "lr": 0.003,
+   "steps": 1,
+   "old": 96,
+   "kept": 5000,
+   "start": {
+    "widths": [
+     256,
+     128
+    ],
+    "dropout": 0.1,
+    "epochs": 2,
+    "lr": 0.0003,
+    "weight_decay": 0.0001
+   }
+  },
+  "learns when it matters": {
+   "lr": 0.003,
+   "steps": 1,
+   "old": 96,
+   "kept": 5000,
+   "start": {
+    "widths": [
+     256,
+     128
+    ],
+    "dropout": 0.1,
+    "epochs": 2,
+    "lr": 0.0003,
+    "weight_decay": 0.0001
+   },
+   "calm": 4
+  },
+  "keeps learning (small) new each day": {
+   "lr": 0.001,
+   "steps": 1,
+   "old": 96,
+   "kept": 5000,
+   "start": {
+    "widths": [
+     256,
+     128
+    ],
+    "dropout": 0.1,
+    "epochs": 2,
+    "lr": 0.0003,
+    "weight_decay": 0.0001
+   }
+  },
+  "learns when it matters new each day": {
+   "lr": 0.001,
+   "steps": 1,
+   "old": 96,
+   "kept": 5000,
+   "start": {
+    "widths": [
+     256,
+     128
+    ],
+    "dropout": 0.1,
+    "epochs": 2,
+    "lr": 0.0003,
+    "weight_decay": 0.0001
+   },
+   "calm": 4
+  }
+ }
+}

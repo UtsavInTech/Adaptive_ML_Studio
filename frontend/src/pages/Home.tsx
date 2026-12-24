@@ -76,7 +76,7 @@ export default function Home() {
       <section>
         <h2>What it cannot do yet</h2>
         <ul className="limits-list">
-          <li><strong>Work without a person.</strong> On the recorded days it is told the right answer after each guess. Live, somebody has to answer its questions, and it believes them. A wrong answer misleads it until it is corrected.</li>
+          <li><strong>Work without a person.</strong> On the recorded days it is told the right answer after each guess. Live, somebody has to answer its questions, and one wrong answer can let many attacks through before it asks again.</li>
           <li><strong>Prove itself on a real network.</strong> Live, it has only watched a practice network inside one laptop, with programs as visitors. No college or company network has used it, and no router or Raspberry Pi has run it.</li>
           <li><strong>Catch attacks that are slow or rare.</strong> One wrong password every few seconds looks like an ordinary visitor. In the recorded week it mostly misses the kinds with fewer than about 100 connections.</li>
         </ul>

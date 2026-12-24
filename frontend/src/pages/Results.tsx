@@ -6,7 +6,7 @@ import { useState } from "react";
 import ComparisonTable from "../components/ComparisonTable";
 import NextLink from "../components/NextLink";
 import { APPROACHES, type Approach } from "../lib/names";
-import { REPORTS, onceCaught } from "../lib/reports";
+import { REPORTS, bigger, biggerCost, liveShare, liveVisits, onceCaught } from "../lib/reports";
 import { comparison, lessTime, limitWords, num, percent, whole, type Row } from "../lib/results";
 import { href } from "../lib/router";
 
@@ -69,32 +69,73 @@ function TimeSpent() {
   );
 }
 
-function LateAnswers() {
-  const at = (day: string, mode: string) => REPORTS.checks.find((r) => r.day === day && r.mode === mode);
-  const rows = DAYS.map(({ day, label }) => ({
-    label,
-    onTime: num(REPORTS.heldout.find((r) => r.setting === day && r.method === "incremental" && r.tier === "small_sim")?.recall),
-    late: num(at(day, "late")?.recall), helped: num(at(day, "late + person")?.recall), questions: num(at(day, "late + person")?.questions),
-  }));
-  if (rows.some((r) => r.onTime == null || r.late == null || r.helped == null)) return null;
+const Meter = ({ share, who = "all", digits = 0 }: { share: number | null; who?: "static" | "effort" | "all"; digits?: number }) => (
+  <div className={`meter-cell ${who}`}><span className="bar"><i className="fill" style={{ width: `${(share ?? 0) * 100}%` }} /></span><b>{percent(share, digits)}</b></div>
+);
+
+const ATTACKS = ["Port scan", "Password guessing", "Request flood"];
+
+function LiveResults() {
+  const ours = liveVisits("ours"), once = liveVisits("learn once");
+  const rounds = REPORTS.live[0]?.rounds;
+  if (!ours || !once) return null;
   return (
     <section>
-      <h2>The weak spot: in real life, the right answer comes late</h2>
+      <h2>Live, on our laptop</h2>
       <p className="intro">
-        After each guess, these tests tell the detector at once whether it was right. A real network does not. We made the answers
-        arrive one hour late, and learning almost stopped working. Then we let it ask a person about a few connections it did not
-        recognise, and use each answer for similar ones.
+        Real traffic of the practice network, {rounds} rounds, with the attacks in a different order each time. Ours starts every round
+        knowing nothing. The other one is a deep network that studied the whole recorded week, 2.1 million connections, on a graphics card.
+      </p>
+      <table className="late three">
+        <thead><tr><th scope="col">Attack connections caught</th><th scope="col">Learn once</th><th scope="col">Ours, first time</th><th scope="col">Ours, second time</th></tr></thead>
+        <tbody>
+          {ATTACKS.map((attack) => (
+            <tr key={attack}>
+              <th scope="row">{attack}</th>
+              <td data-label="Learn once"><Meter share={liveShare("learn once", attack, 1)} who="static" /></td>
+              <td data-label="Ours, first time"><Meter share={liveShare("ours", attack, 1)} who="effort" /></td>
+              <td data-label="Ours, second time"><Meter share={liveShare("ours", attack, 2)} who="effort" /></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="reading">
+        <strong>The first time</strong> includes the seconds until a person had answered. <strong>The second time</strong> came from another
+        computer, and it asked nothing. Of {whole(ours.visits)} ordinary visits, ours called {ours.wrong || "none"} an attack, the deep network {once.wrong}.
+      </p>
+      <p className="source">The person was simulated here: right answers, 6 seconds after each question, three questions a round. Source: <a href={report("live")}>live report</a>.</p>
+    </section>
+  );
+}
+
+function NoAnswers() {
+  const at = (day: string, mode: string) => num(REPORTS.checks.find((r) => r.day === day && r.mode === mode)?.recall);
+  const lab = (day: string) => REPORTS.lab.find((r) => r.day === day);
+  const after = (day: string) => REPORTS.labAfter.find((r) => r.day === day);
+  const rows = [
+    { name: "It learns the right answer at once", said: "As in the table above", cells: DAYS.map(({ day }) => num(REPORTS.heldout.find((r) => r.setting === day && r.method === "effort" && r.tier === "small_sim")?.recall)), who: "effort" as const },
+    { name: "An hour late", said: "Learning from everything", cells: DAYS.map(({ day }) => at(day, "late")), who: "all" as const },
+    { name: "Never. It asks a person", said: "The detector of the Live page", cells: DAYS.map(({ day }) => num(lab(day)?.caught_share)), who: "effort" as const },
+  ];
+  if (rows.some((r) => r.cells.some((c) => c == null))) return null;
+  const false_ = DAYS.map(({ day }) => num(lab(day)!.false_share) ?? 0);
+  return (
+    <section>
+      <h2>In real life, nobody gives it the right answer</h2>
+      <p className="intro">
+        On the recorded days a detector is told after each guess whether it was right. A real network does not do that. So we ran the Live page’s
+        detector on the same two days without telling it anything. It could only ask a person.
       </p>
       <table className="late">
-        <thead><tr><th scope="col">Attacks caught</th>{rows.map((r) => <th scope="col" key={r.label}>{r.label}</th>)}</tr></thead>
+        <thead><tr><th scope="col">Attacks caught, when the right answer comes…</th>{DAYS.map((d) => <th scope="col" key={d.day}>{d.label}</th>)}</tr></thead>
         <tbody>
-          {([["Answers at once", "onTime"], ["Answers an hour late", "late"], ["An hour late, and it asks a person", "helped"]] as const).map(([name, key]) => (
-            <tr key={key} className={key}>
-              <th scope="row">{name}</th>
-              {rows.map((r) => (
-                <td key={r.label}>
-                  <div className="meter-cell"><span className="bar"><i className="fill" style={{ width: `${r[key]! * 100}%` }} /></span><b>{percent(r[key], key === "late" ? 1 : 0)}</b></div>
-                  {key === "helped" && <small>{r.questions} questions in the day</small>}
+          {rows.map((r, k) => (
+            <tr key={r.name}>
+              <th scope="row">{r.name}<small>{r.said}</small></th>
+              {r.cells.map((c, i) => (
+                <td key={DAYS[i].day}>
+                  <Meter share={c} who={r.who} digits={c! < 0.2 && c! > 0 ? 1 : 0} />
+                  {k === 2 && <small>{lab(DAYS[i].day)!.questions} questions, about {Math.round(num(lab(DAYS[i].day)!.questions_an_hour) ?? 0)} an hour. {percent(num(lab(DAYS[i].day)!.asking_share), 0)} more were waiting for an answer</small>}
                 </td>
               ))}
             </tr>
@@ -102,11 +143,76 @@ function LateAnswers() {
         </tbody>
       </table>
       <p>
-        <strong>This is promising, not solved.</strong> The person was simulated and always right. When we made one answer in ten
-        wrong, mistakes went up on every day, and on Tuesday two of three runs did worse than asking nobody. We also tested this
-        with the detector that learns from everything, not yet with ours.
+        <strong>One answer spoiled Thursday.</strong> The person was asked about fifteen odd connections of one computer and said “normal”, as the
+        dataset does. Then a port scan came that looked the same, and it was let through. Since then ours asks again when something it was told is normal
+        comes 20 times as often. With that rule it catches {percent(num(after("thursday")?.caught_share), 0)} on Thursday and {percent(num(after("friday")?.caught_share), 0)} on Friday. Thursday gave us the idea, so that
+        is no fair test of it any more.
       </p>
-      <p className="source">Source: <a href={report("checks")}>late answers report</a>. On average, asking works better than picking connections at random; that comparison is in research_testbed/research/human_checks.md.</p>
+      <p>
+        <strong>What it costs:</strong> a person at the screen, and false alarms on {percent(false_[0], 2)} and {percent(false_[1], 2)} of normal connections. The person was simulated.
+      </p>
+      <p className="source">Source: <a href={report("live")}>live report</a> and <a href={report("checks")}>late answers report</a>.</p>
+    </section>
+  );
+}
+
+const BIGGER = [
+  { key: "forest", name: "Random forest", said: "Learned once, from all earlier days", who: "static" },
+  { key: "network", name: "Deep network", said: "Learned once, from all earlier days", who: "static" },
+  { key: "ours", name: "Ours", said: "A small tree that keeps learning", who: "effort" },
+  { key: "keeps learning (small)", name: "Deep network", said: "Keeps learning, from everything", who: "all" },
+  { key: "learns when it matters", name: "Deep network with our idea", said: "Keeps learning, only when it matters", who: "effort" },
+] as const;
+/** The models that keep learning start each day from 1,000 connections, as ours does. That is the fair comparison. */
+const FRESH = " new each day";
+const saved = (key: string) => (key === "forest" || key === "network" ? key : key + FRESH);
+
+function BiggerModels() {
+  const own = DAYS.map(({ day }) => REPORTS.heldout.find((r) => r.setting === day && r.method === "effort" && r.tier === "small_sim"));
+  const ownTime = comparison(REPORTS.second, [], "small_sim")?.sides.effort.us ?? null;
+  const learned = REPORTS.deep.filter((r) => r.model === saved("learns when it matters")).map((r) => num(r.blocks_learned) ?? 0);
+  const share = learned.reduce((a, b) => a + b, 0) / learned.length;
+  const rows = BIGGER.map((b) => {
+    const days = b.key === "ours" ? own.map((r) => ({ caught: num(r?.recall) ?? 0, mistakes: num(r?.errors) ?? 0 })) : DAYS.map(({ day }) => bigger(saved(b.key), day));
+    return { ...b, days, us: b.key === "ours" ? ownTime : biggerCost(b.key) };
+  });
+  if (rows.some((r) => r.days.some((d) => !d))) return null;
+  const mistakes = (key: string) => { const d = rows.find((r) => r.key === key)!.days; return (d[0]!.mistakes + d[1]!.mistakes) / 2; };
+  const time = (key: string) => rows.find((r) => r.key === key)!.us ?? 0;
+  return (
+    <section>
+      <h2>Would a bigger model do better?</h2>
+      <p className="intro">
+        We trained larger models on this laptop’s graphics card and tested them on the same two days.
+      </p>
+      <div className="scroll">
+        <table className="late bigger">
+          <thead><tr><th scope="col">Model</th>{DAYS.map((d) => <th scope="col" key={d.day}>{d.label}, attacks caught</th>)}<th scope="col">Mistakes a day</th><th scope="col">Time per connection</th></tr></thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.key} className={r.key === "ours" ? "effort" : undefined}>
+                <th scope="row">{r.name}<small>{r.said}</small></th>
+                {r.days.map((d, i) => <td key={DAYS[i].day}><Meter share={d!.caught} who={r.who} /></td>)}
+                <td className="number">{whole((r.days[0]!.mistakes + r.days[1]!.mistakes) / 2)}</td>
+                <td className="number">{r.us == null ? "—" : `${Math.round(r.us)} µs`}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="reading">
+        <strong>Learning once is a gamble.</strong> The same models caught nothing on Thursday and nearly everything on Friday, when the attacks
+        resembled earlier ones. Nothing tells you beforehand which day it will be.
+      </p>
+      <p className="reading">
+        <strong>A deep network that keeps learning is better than our small tree.</strong> It makes {whole(mistakes("keeps learning (small)"))} mistakes a day, ours {whole(mistakes("ours"))}.
+        But our idea is not tied to the tree. Told to learn only when it matters, the network learns from {percent(share, 0)} of the traffic, needs {Math.round(time("learns when it matters"))} µs
+        instead of {Math.round(time("keeps learning (small)"))}, and makes {whole(mistakes("learns when it matters"))} mistakes. That is where this project should go next.
+      </p>
+      <p className="source">
+        Times: one core of this laptop’s processor, without the graphics card, learning included. The networks run in a compiled library, our tree in plain Python.
+        They get the right answers after every 32 connections, ours after each one. All that keep learning start each day from 1,000 connections. Source: <a href={report("deep")}>report on bigger models</a>.
+      </p>
     </section>
   );
 }
@@ -179,13 +285,14 @@ export default function Results() {
             <>
               <strong>Why keep learning?</strong> The detector that learned once had every earlier day to learn from. It caught{" "}
               {percent(onceCaught("friday", "Portscan"), 0)} of Friday’s port scan, because Thursday had a similar one. It caught {percent(onceCaught("friday", "DDoS"))} of
-              Friday’s DDoS and {percent(onceCaught("thursday"))} of Thursday’s attacks, because those were new.
+              Friday’s DDoS and {percent(onceCaught("thursday"))} of Thursday’s attacks, because it had seen nothing like them. Bigger models are further down.
             </>
           )}
         </p>
         <p className="reading">
           <strong>Why not always?</strong> Learning from everything ran {limitWords(incremental.us!, data.limitUs)}, the paper’s rules {limitWords(joint!.us!, data.limitUs)}, and ours {limitWords(effort.us!, data.limitUs)}.
         </p>
+        <p className="reading"><a href={href({ page: "demo" })}>Replay one afternoon of it, minute by minute</a></p>
         <p className="source">
           Averages of the two days. Computing times come from one laptop (Apple M1, 12 November 2026), with the device’s limit imitated
           in software. Another computer gives other times; what counts is each approach against the others. Source: <a href={report("heldout")}>held-out report</a>
@@ -218,17 +325,19 @@ export default function Results() {
         </div>
       </section>
 
+      <LiveResults />
+      <NoAnswers />
+      <BiggerModels />
       <TimeSpent />
-      <LateAnswers />
 
       <section>
         <h2>What these results do not show</h2>
         <ul className="limits-list">
           <li><strong>No real device.</strong> The time limit is our assumption, imposed in software on a laptop. Energy use was not measured.</li>
-          <li><strong>One network, one week.</strong> The traffic was recorded in a research lab in 2017. The attacks were real tools; the everyday traffic came from programs that imitate office users.</li>
+          <li><strong>One recorded lab, one practice network.</strong> The week was recorded in a research lab in 2017: real attack tools, and programs that imitate office users. The live traffic is real too, but inside one laptop, and we wrote the attacks.</li>
           <li><strong>Not a new learning algorithm.</strong> The detectors use standard methods. What is ours is the controller that decides how hard to work.</li>
-          <li><strong>Not the most accurate detector there is.</strong> The best method we tested made about a third of the mistakes, but needed at least six times the computing time.</li>
-          <li><strong>Very rare attacks are mostly missed</strong>, by every approach here.</li>
+          <li><strong>Not the most accurate detector there is.</strong> A deep network that keeps learning makes fewer mistakes, and so does a forest of trees that keeps learning, at six times the computing time or more.</li>
+          <li><strong>Slow and rare attacks are mostly missed</strong>, by every approach here.</li>
         </ul>
       </section>
 

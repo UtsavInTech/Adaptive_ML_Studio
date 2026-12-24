@@ -1,0 +1,217 @@
+model,day,seed,attack,connections,caught
+forest,thursday,11,Infiltration,36,0
+forest,thursday,11,Infiltration - Portscan,71767,0
+forest,thursday,11,Web Attack - Brute Force,73,0
+forest,thursday,11,Web Attack - SQL Injection,13,0
+forest,thursday,11,Web Attack - XSS,18,0
+forest,thursday,12,Infiltration,36,0
+forest,thursday,12,Infiltration - Portscan,71767,0
+forest,thursday,12,Web Attack - Brute Force,73,0
+forest,thursday,12,Web Attack - SQL Injection,13,0
+forest,thursday,12,Web Attack - XSS,18,0
+forest,thursday,13,Infiltration,36,0
+forest,thursday,13,Infiltration - Portscan,71767,0
+forest,thursday,13,Web Attack - Brute Force,73,0
+forest,thursday,13,Web Attack - SQL Injection,13,0
+forest,thursday,13,Web Attack - XSS,18,0
+network,thursday,11,Infiltration,36,1
+network,thursday,11,Infiltration - Portscan,71767,4
+network,thursday,11,Web Attack - Brute Force,73,0
+network,thursday,11,Web Attack - SQL Injection,13,4
+network,thursday,11,Web Attack - XSS,18,0
+network,thursday,12,Infiltration,36,1
+network,thursday,12,Infiltration - Portscan,71767,16
+network,thursday,12,Web Attack - Brute Force,73,0
+network,thursday,12,Web Attack - SQL Injection,13,5
+network,thursday,12,Web Attack - XSS,18,0
+network,thursday,13,Infiltration,36,1
+network,thursday,13,Infiltration - Portscan,71767,16
+network,thursday,13,Web Attack - Brute Force,73,0
+network,thursday,13,Web Attack - SQL Injection,13,4
+network,thursday,13,Web Attack - XSS,18,0
+memory,thursday,11,Infiltration,36,0
+memory,thursday,11,Infiltration - Portscan,71767,0
+memory,thursday,11,Web Attack - Brute Force,73,0
+memory,thursday,11,Web Attack - SQL Injection,13,0
+memory,thursday,11,Web Attack - XSS,18,0
+memory,thursday,12,Infiltration,36,0
+memory,thursday,12,Infiltration - Portscan,71767,0
+memory,thursday,12,Web Attack - Brute Force,73,0
+memory,thursday,12,Web Attack - SQL Injection,13,0
+memory,thursday,12,Web Attack - XSS,18,0
+memory,thursday,13,Infiltration,36,0
+memory,thursday,13,Infiltration - Portscan,71767,0
+memory,thursday,13,Web Attack - Brute Force,73,0
+memory,thursday,13,Web Attack - SQL Injection,13,0
+memory,thursday,13,Web Attack - XSS,18,0
+normal-only,thursday,11,Infiltration,36,9
+normal-only,thursday,11,Infiltration - Portscan,71767,126
+normal-only,thursday,11,Web Attack - Brute Force,73,0
+normal-only,thursday,11,Web Attack - SQL Injection,13,0
+normal-only,thursday,11,Web Attack - XSS,18,0
+normal-only,thursday,12,Infiltration,36,10
+normal-only,thursday,12,Infiltration - Portscan,71767,93
+normal-only,thursday,12,Web Attack - Brute Force,73,0
+normal-only,thursday,12,Web Attack - SQL Injection,13,0
+normal-only,thursday,12,Web Attack - XSS,18,0
+normal-only,thursday,13,Infiltration,36,9
+normal-only,thursday,13,Infiltration - Portscan,71767,100
+normal-only,thursday,13,Web Attack - Brute Force,73,0
+normal-only,thursday,13,Web Attack - SQL Injection,13,0
+normal-only,thursday,13,Web Attack - XSS,18,0
+keeps learning,thursday,11,Infiltration,36,24
+keeps learning,thursday,11,Infiltration - Portscan,71767,71504
+keeps learning,thursday,11,Web Attack - Brute Force,73,68
+keeps learning,thursday,11,Web Attack - SQL Injection,13,7
+keeps learning,thursday,11,Web Attack - XSS,18,18
+keeps learning,thursday,12,Infiltration,36,21
+keeps learning,thursday,12,Infiltration - Portscan,71767,71491
+keeps learning,thursday,12,Web Attack - Brute Force,73,69
+keeps learning,thursday,12,Web Attack - SQL Injection,13,8
+keeps learning,thursday,12,Web Attack - XSS,18,18
+keeps learning,thursday,13,Infiltration,36,23
+keeps learning,thursday,13,Infiltration - Portscan,71767,71452
+keeps learning,thursday,13,Web Attack - Brute Force,73,70
+keeps learning,thursday,13,Web Attack - SQL Injection,13,7
+keeps learning,thursday,13,Web Attack - XSS,18,18
+keeps learning (small),thursday,11,Infiltration,36,26
+keeps learning (small),thursday,11,Infiltration - Portscan,71767,71352
+keeps learning (small),thursday,11,Web Attack - Brute Force,73,67
+keeps learning (small),thursday,11,Web Attack - SQL Injection,13,7
+keeps learning (small),thursday,11,Web Attack - XSS,18,17
+keeps learning (small),thursday,12,Infiltration,36,25
+keeps learning (small),thursday,12,Infiltration - Portscan,71767,71361
+keeps learning (small),thursday,12,Web Attack - Brute Force,73,68
+keeps learning (small),thursday,12,Web Attack - SQL Injection,13,8
+keeps learning (small),thursday,12,Web Attack - XSS,18,18
+keeps learning (small),thursday,13,Infiltration,36,25
+keeps learning (small),thursday,13,Infiltration - Portscan,71767,71304
+keeps learning (small),thursday,13,Web Attack - Brute Force,73,68
+keeps learning (small),thursday,13,Web Attack - SQL Injection,13,6
+keeps learning (small),thursday,13,Web Attack - XSS,18,18
+forest,friday,11,Botnet,736,0
+forest,friday,11,DDoS,95144,94685
+forest,friday,11,Portscan,159066,156351
+forest,friday,12,Botnet,736,0
+forest,friday,12,DDoS,95144,95010
+forest,friday,12,Portscan,159066,156241
+forest,friday,13,Botnet,736,0
+forest,friday,13,DDoS,95144,93992
+forest,friday,13,Portscan,159066,152475
+network,friday,11,Botnet,736,0
+network,friday,11,DDoS,95144,95047
+network,friday,11,Portscan,159066,157979
+network,friday,12,Botnet,736,0
+network,friday,12,DDoS,95144,95045
+network,friday,12,Portscan,159066,157981
+network,friday,13,Botnet,736,0
+network,friday,13,DDoS,95144,94871
+network,friday,13,Portscan,159066,157957
+memory,friday,11,Botnet,736,0
+memory,friday,11,DDoS,95144,94018
+memory,friday,11,Portscan,159066,158260
+memory,friday,12,Botnet,736,0
+memory,friday,12,DDoS,95144,93817
+memory,friday,12,Portscan,159066,158277
+memory,friday,13,Botnet,736,0
+memory,friday,13,DDoS,95144,93196
+memory,friday,13,Portscan,159066,158276
+normal-only,friday,11,Botnet,736,0
+normal-only,friday,11,DDoS,95144,0
+normal-only,friday,11,Portscan,159066,24
+normal-only,friday,12,Botnet,736,0
+normal-only,friday,12,DDoS,95144,0
+normal-only,friday,12,Portscan,159066,1
+normal-only,friday,13,Botnet,736,0
+normal-only,friday,13,DDoS,95144,0
+normal-only,friday,13,Portscan,159066,23
+keeps learning,friday,11,Botnet,736,715
+keeps learning,friday,11,DDoS,95144,95140
+keeps learning,friday,11,Portscan,159066,158994
+keeps learning,friday,12,Botnet,736,713
+keeps learning,friday,12,DDoS,95144,95136
+keeps learning,friday,12,Portscan,159066,158999
+keeps learning,friday,13,Botnet,736,725
+keeps learning,friday,13,DDoS,95144,95140
+keeps learning,friday,13,Portscan,159066,158996
+keeps learning (small),friday,11,Botnet,736,690
+keeps learning (small),friday,11,DDoS,95144,95131
+keeps learning (small),friday,11,Portscan,159066,158997
+keeps learning (small),friday,12,Botnet,736,719
+keeps learning (small),friday,12,DDoS,95144,95129
+keeps learning (small),friday,12,Portscan,159066,158964
+keeps learning (small),friday,13,Botnet,736,720
+keeps learning (small),friday,13,DDoS,95144,95126
+keeps learning (small),friday,13,Portscan,159066,158981
+learns when it matters,thursday,11,Infiltration,36,25
+learns when it matters,thursday,11,Infiltration - Portscan,71767,71082
+learns when it matters,thursday,11,Web Attack - Brute Force,73,69
+learns when it matters,thursday,11,Web Attack - SQL Injection,13,8
+learns when it matters,thursday,11,Web Attack - XSS,18,17
+learns when it matters,thursday,12,Infiltration,36,22
+learns when it matters,thursday,12,Infiltration - Portscan,71767,71279
+learns when it matters,thursday,12,Web Attack - Brute Force,73,68
+learns when it matters,thursday,12,Web Attack - SQL Injection,13,6
+learns when it matters,thursday,12,Web Attack - XSS,18,17
+learns when it matters,thursday,13,Infiltration,36,24
+learns when it matters,thursday,13,Infiltration - Portscan,71767,70709
+learns when it matters,thursday,13,Web Attack - Brute Force,73,68
+learns when it matters,thursday,13,Web Attack - SQL Injection,13,6
+learns when it matters,thursday,13,Web Attack - XSS,18,17
+learns when it matters,friday,11,Botnet,736,718
+learns when it matters,friday,11,DDoS,95144,95125
+learns when it matters,friday,11,Portscan,159066,158976
+learns when it matters,friday,12,Botnet,736,716
+learns when it matters,friday,12,DDoS,95144,95095
+learns when it matters,friday,12,Portscan,159066,158954
+learns when it matters,friday,13,Botnet,736,717
+learns when it matters,friday,13,DDoS,95144,95115
+learns when it matters,friday,13,Portscan,159066,158994
+keeps learning (small) new each day,thursday,11,Infiltration,36,6
+keeps learning (small) new each day,thursday,11,Infiltration - Portscan,71767,70907
+keeps learning (small) new each day,thursday,11,Web Attack - Brute Force,73,60
+keeps learning (small) new each day,thursday,11,Web Attack - SQL Injection,13,0
+keeps learning (small) new each day,thursday,11,Web Attack - XSS,18,18
+keeps learning (small) new each day,thursday,12,Infiltration,36,4
+keeps learning (small) new each day,thursday,12,Infiltration - Portscan,71767,70894
+keeps learning (small) new each day,thursday,12,Web Attack - Brute Force,73,61
+keeps learning (small) new each day,thursday,12,Web Attack - SQL Injection,13,0
+keeps learning (small) new each day,thursday,12,Web Attack - XSS,18,18
+keeps learning (small) new each day,thursday,13,Infiltration,36,10
+keeps learning (small) new each day,thursday,13,Infiltration - Portscan,71767,70785
+keeps learning (small) new each day,thursday,13,Web Attack - Brute Force,73,54
+keeps learning (small) new each day,thursday,13,Web Attack - SQL Injection,13,0
+keeps learning (small) new each day,thursday,13,Web Attack - XSS,18,18
+learns when it matters new each day,thursday,11,Infiltration,36,2
+learns when it matters new each day,thursday,11,Infiltration - Portscan,71767,70945
+learns when it matters new each day,thursday,11,Web Attack - Brute Force,73,30
+learns when it matters new each day,thursday,11,Web Attack - SQL Injection,13,0
+learns when it matters new each day,thursday,11,Web Attack - XSS,18,18
+learns when it matters new each day,thursday,12,Infiltration,36,0
+learns when it matters new each day,thursday,12,Infiltration - Portscan,71767,70902
+learns when it matters new each day,thursday,12,Web Attack - Brute Force,73,32
+learns when it matters new each day,thursday,12,Web Attack - SQL Injection,13,0
+learns when it matters new each day,thursday,12,Web Attack - XSS,18,18
+learns when it matters new each day,thursday,13,Infiltration,36,2
+learns when it matters new each day,thursday,13,Infiltration - Portscan,71767,70818
+learns when it matters new each day,thursday,13,Web Attack - Brute Force,73,21
+learns when it matters new each day,thursday,13,Web Attack - SQL Injection,13,0
+learns when it matters new each day,thursday,13,Web Attack - XSS,18,18
+keeps learning (small) new each day,friday,11,Botnet,736,679
+keeps learning (small) new each day,friday,11,DDoS,95144,94934
+keeps learning (small) new each day,friday,11,Portscan,159066,158768
+keeps learning (small) new each day,friday,12,Botnet,736,687
+keeps learning (small) new each day,friday,12,DDoS,95144,94901
+keeps learning (small) new each day,friday,12,Portscan,159066,158791
+keeps learning (small) new each day,friday,13,Botnet,736,669
+keeps learning (small) new each day,friday,13,DDoS,95144,95053
+keeps learning (small) new each day,friday,13,Portscan,159066,158827
+learns when it matters new each day,friday,11,Botnet,736,640
+learns when it matters new each day,friday,11,DDoS,95144,94825
+learns when it matters new each day,friday,11,Portscan,159066,158765
+learns when it matters new each day,friday,12,Botnet,736,630
+learns when it matters new each day,friday,12,DDoS,95144,94951
+learns when it matters new each day,friday,12,Portscan,159066,158772
+learns when it matters new each day,friday,13,Botnet,736,627
+learns when it matters new each day,friday,13,DDoS,95144,94857
+learns when it matters new each day,friday,13,Portscan,159066,158726
