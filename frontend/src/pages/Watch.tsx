@@ -281,7 +281,7 @@ function Feed({ rows, site }: { rows: FeedRow[]; site?: string }) {
   return (
     <div>
       <h2>Connections, as they end</h2>
-      {site && <p>Open <a href={site} target="_blank" rel="noreferrer">{site.replace("http://", "")}</a> in a new tab: your own visits appear on top here, as “you”, a few seconds later.</p>}
+      {site && <p>Open <a href={site} target="_blank" rel="noreferrer">{site.replace("http://", "")}</a> in a new tab: your own visits appear on top here, as “you”, about 15 seconds after your last click.</p>}
       <div className="scroll">
         <table className="plain watch-feed">
           <thead><tr><th>From</th><th>Port</th><th>Sent</th><th>Received</th><th>Lasted</th><th>Ours says</th></tr></thead>

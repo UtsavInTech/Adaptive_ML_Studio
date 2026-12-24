@@ -107,10 +107,11 @@ Say the thirty-second version. Point at the picture:
 | **Password guessing** again | "The same attack from another computer. Look at the address. No question this time." |
 
 If somebody wants to try: open <http://127.0.0.10> on the laptop and click around. Those visits appear in
-the list as "you".
+the list as "you", about 15 seconds after the last click.
 
-If you press the wrong key, stay calm. The page says so and offers "Change". It learns again without the
-mistake. That is worth showing.
+If you press the wrong key, stay calm. The page says so and offers to change the answer. If you do nothing,
+the detector asks again by itself after a few seconds: "You said this was normal. Since then it came 300
+times." That is worth showing on purpose, with the port scan.
 
 If there is time, point at the strip under our row:
 
