@@ -93,7 +93,7 @@ Five rounds in a practice network inside the laptop, recorded after the design w
 
 | Attack connections caught | Deep network that learned once | Ours, first time | Ours, second time |
 |---|--:|--:|--:|
-| Port scan | 100% | 74% | **over 99%** |
+| Port scan | 100% | 75% | **over 99%** |
 | Password guessing | 0% | 76% | **94%** |
 | Request flood | 0% | 89% | **99%** |
 | Ordinary visits called an attack | 165 of 7,555 | **0 of 7,555** | |
