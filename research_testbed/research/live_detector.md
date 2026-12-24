@@ -115,6 +115,11 @@ from the answer within a second, and spends little computing time while nothing 
 
 ## Limits
 
+- **It depends on who visits during the learning minute** (found on 25 December in a live session after the test, not
+  repaired yet). One visitor made 16 connections in ten seconds; the test rounds had at most 13. A sender's count stops at
+  30, so an attacker with 120 looked only twice as busy, close enough to count as ordinary. The detector then learned some
+  240 password guesses as normal, and caught 31% the second time. Replayed with 19 learning minutes and six rounds of
+  attacks, 1 of the 19 has this problem; on average over all of them it catches 92% of the second password guessing.
 - One laptop and one practice network, with programs as visitors and attacks we wrote ourselves.
 - The person is simulated in all measurements, and always right unless stated.
 - **Slow attacks.** An attacker with no more connections than a busy visitor looks like one.

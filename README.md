@@ -39,7 +39,7 @@ Our review paper proposed five rules for detectors that must adapt on small devi
 
 Three rounds of real traffic in a practice network inside the laptop. Both detectors are neural networks of the same size. One studied the recorded week and stopped. Ours starts every round from nothing and keeps learning.
 
-| Attack connections caught | Network that learned once | Ours, first time | Ours, second time |
+| Attack connections caught | Deep network that learned once | Ours, first time | Ours, second time |
 |---|--:|--:|--:|
 | Port scan | over 99% | 74% | **100%** |
 | Password guessing | 0% | 74% | **95%** |
@@ -47,6 +47,8 @@ Three rounds of real traffic in a practice network inside the laptop. Both detec
 | Ordinary visits called an attack | 104 of 4,495 | **2 of 4,495** | |
 
 The first time includes the seconds until the person answered. It asked three questions a round. The second time every attack came from another address, and it asked nothing.
+
+**This depends on the learning minute.** In a later session one visitor happened to be very busy while the detector was learning. It then took password guessing for ordinary traffic and caught only 31% of it the second time. Replayed with 19 different learning minutes, this happened with one of them. It is not repaired yet.
 
 ### On another network, with nobody giving right answers
 
@@ -76,15 +78,15 @@ These times were measured on an Apple M1 laptop. Repeated on a Windows laptop, o
 
 Trained once on every earlier day on an RTX 5050, a deep network caught 0% of Thursday's attacks and 99% of Friday's; a random forest 0% and 98%. Learning once works only when the next attack resembles an earlier one.
 
-A network of the same size that **keeps learning** catches 99% on both days. Our idea is not tied to the small tree, so we built it into such a network too. All three start each day from 1,000 connections; times are for one core of the Windows laptop, learning included.
+A deep network of the same size that **keeps learning** catches 99% on both days. Our idea is not tied to the small tree, so we built it into such a deep network too. All three start each day from 1,000 connections; times are for one core of the Windows laptop, learning included.
 
 | | Mistakes a day | Time per connection |
 |---|--:|--:|
 | Ours, a small tree | 2,005 | 87 µs |
-| Network that learns from everything | 734 | 30 µs |
-| **Ours, a network: it learns only when it matters** | **745** | **18 µs** |
+| Deep network that learns from everything | 734 | 30 µs |
+| **Ours, a deep network: it learns only when it matters** | **745** | **18 µs** |
 
-It learns from 36% of the traffic. This is the network inside the live detector. It is written with NumPy and needs neither PyTorch nor a graphics card. NumPy is a compiled library and our tree is plain Python, so the times are not a verdict on the methods. [Report](research_testbed/reports/deep/report.md)
+It learns from 36% of the traffic. This is the neural network inside the live detector. It is written with NumPy and needs neither PyTorch nor a graphics card. NumPy is a compiled library and our tree is plain Python, so the times are not a verdict on the methods. [Report](research_testbed/reports/deep/report.md)
 
 **What this does not show**
 

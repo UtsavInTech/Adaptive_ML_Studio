@@ -102,7 +102,7 @@ function LiveResults() {
       </table>
       <p className="reading">
         <strong>The first time</strong> includes the seconds until a person had answered. <strong>The second time</strong> came from another
-        computer, and it asked nothing. Of {whole(ours.visits)} ordinary visits, ours called {ours.wrong || "none"} an attack, the deep network {once.wrong}.
+        computer, and it asked nothing. Of {whole(ours.visits)} ordinary visits, ours called {ours.wrong || "none"} an attack, the one that learned once {once.wrong}.
       </p>
       <p className="source">The person was simulated here: right answers, 6 seconds after each question, three questions a round. Source: <a href={report("live")}>live report</a>.</p>
     </section>
@@ -182,7 +182,7 @@ function BiggerModels() {
     <section>
       <h2>Would a bigger model do better?</h2>
       <p className="intro">
-        We tried larger models on the same two days. The first two were trained on this laptop’s graphics card. The networks that keep
+        We tried larger models on the same two days. The first two were trained on this laptop’s graphics card. The deep networks that keep
         learning work without one.
       </p>
       <div className="scroll">
@@ -205,17 +205,17 @@ function BiggerModels() {
         resembled earlier ones. Nothing tells you beforehand which day it will be.
       </p>
       <p className="reading">
-        <strong>What counts is that it keeps learning.</strong> The network that learned once caught {percent(thursday("network"), 0)} on Thursday. A network of the same size
+        <strong>What counts is that it keeps learning.</strong> The deep network that learned once caught {percent(thursday("network"), 0)} on Thursday. One of the same size
         catches {percent(thursday("always"), 0)} if it keeps learning, although it starts the day with only 1,000 connections.
       </p>
       <p className="reading">
-        <strong>Our idea works in both.</strong> It decides when to learn, not what does the learning. In the network it learns from {percent(networkLearns("our rule", DAYS.map((d) => d.day)), 0)} of
+        <strong>Our idea works in both.</strong> It decides when to learn, not what does the learning. In the deep network it learns from {percent(networkLearns("our rule", DAYS.map((d) => d.day)), 0)} of
         the traffic, needs {Math.round(time("our rule"))} µs instead of {Math.round(time("always"))}, and makes {whole(mistakes("our rule"))} mistakes a day instead of {whole(mistakes("always"))}. Our small tree
-        makes {whole(mistakes("tree"))}, so the network is the one on the Live page.
+        makes {whole(mistakes("tree"))}, so the deep network is the one on the Live page.
       </p>
       <p className="source">
-        Times: one core of this laptop’s processor, without the graphics card, learning included. The networks run in a compiled library and the tree in plain Python, so
-        the times say little about which is quicker on a small device. The networks learn after every 32 connections, the tree after each one. All three that keep
+        Times: one core of this laptop’s processor, without the graphics card, learning included. The deep networks run in a compiled library and the tree in plain Python, so
+        the times say little about which is quicker on a small device. The deep networks learn after every 32 connections, the tree after each one. All three that keep
         learning start each day from 1,000 connections. Source: <a href={report("deep")}>report on bigger models</a>.
       </p>
     </section>
@@ -340,8 +340,8 @@ export default function Results() {
         <ul className="limits-list">
           <li><strong>No real device.</strong> The time limit is our assumption, imposed in software on a laptop. Energy use was not measured.</li>
           <li><strong>One recorded lab, one practice network.</strong> The week was recorded in a research lab in 2017: real attack tools, and programs that imitate office users. The live traffic is real too, but inside one laptop, and we wrote the attacks.</li>
-          <li><strong>Not a new learning algorithm.</strong> Trees and networks are standard methods. What is ours decides when they learn, and when to ask a person.</li>
-          <li><strong>Not the most accurate detector there is.</strong> The network makes fewer mistakes than our small tree. So does a forest of trees that keeps learning, at six times the computing time or more.</li>
+          <li><strong>Not a new learning algorithm.</strong> Decision trees and neural networks are standard methods. What is ours decides when they learn, and when to ask a person.</li>
+          <li><strong>Not the most accurate detector there is.</strong> The deep network makes fewer mistakes than our small tree. So does a forest of trees that keeps learning, at six times the computing time or more.</li>
           <li><strong>Slow and rare attacks are mostly missed</strong>, by every approach here.</li>
         </ul>
       </section>

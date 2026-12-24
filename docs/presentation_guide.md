@@ -48,15 +48,18 @@ attack was missed, or time ran over the limit. Amber means a false alarm.
 - On the Live page a **neural network** does, because it makes fewer mistakes. It has the same size as the
   one that learned once. So the two rows differ in one thing only: one of them has stopped learning.
 
+Take care with the word "network". Say "deep network" or "neural network" for the detector, and "college
+network" or "practice network" for the computers.
+
 ### Numbers to remember
 
 | Number | What it is |
 |---|---|
-| **0%** | How much of our password guessing and our flood the network that learned once caught live, after 2.1 million recorded connections |
+| **0%** | How much of our password guessing and our flood the deep network that learned once caught live, after 2.1 million recorded connections |
 | **100%, 95%, 99%** | What ours caught of the port scan, the password guessing and the flood, the second time they came |
 | **2 of 4,495** | Ordinary visits that ours called an attack. The one that learned once: 104 |
 | **3** | Questions it asked in a round of eight events |
-| **0% and 99%** | Thursday's recorded attacks, caught by a network that learned once, and by one of the same size that kept learning |
+| **0% and 99%** | Thursday's recorded attacks, caught by a deep network that learned once, and by one of the same size that kept learning |
 | **98.6%, with 45% less computing time** | Two recorded days: the same attacks caught as with the rules from our own paper |
 | **82 µs against a limit of 100** | Its time per connection there. The rules needed 148. A µs is a millionth of a second |
 
@@ -103,13 +106,18 @@ Say the thirty-second version. Point at the picture:
 
 ### Live (5 minutes)
 
+> **Known weakness, not repaired yet.** If one visitor happens to be very busy during the learning minute, the
+> detector takes password guessing for ordinary traffic. It then asks late and misses most of it, also the second
+> time (31% instead of 95%). This happened with 1 of 19 learning minutes we tried. In front of the panel, play the
+> recorded session, or start with the port scan.
+
 | Do | Say while it happens |
 |---|---|
 | Press **Start watching**, click Yes | "Windows asks because our detector reads network traffic. Only one short file has that right. It keeps sizes, times and addresses, never the content." |
 | Wait (about 40 seconds) | "It is learning what normal looks like here. It knows nothing about this network yet." |
 | **Password guessing** | "I am now trying 300 passwords. Nobody tells the detector." |
 | The question appears. Read it aloud | "One computer, fifteen logins in a second or two. An ordinary visitor opens about five connections in ten seconds. Is it an attack?" Press **Y** |
-| The blue row fills | "One answer, and it catches the rest. The row above is the network that learned once. It is red all the way: every one of these looks like a normal login to it." |
+| The blue row fills | "One answer, and it catches the rest. The row above is the deep network that learned once. It is red all the way: every one of these looks like a normal login to it." |
 | **Request flood** | "A different attack. It recognises the behaviour and asks nothing." |
 | **Night backup** | "This one is harmless, but the detector cannot know that. It asks." Press **N** |
 | **Password guessing** again | "The same attack from another computer. Look at the address. No question this time." |
@@ -136,7 +144,7 @@ If there is time, point at the strip under our row:
   54%, because one answer misled it. Since then it asks again when something it was told is normal
   suddenly becomes much more."
 - **Why not simply a bigger model.** "We tried, on a graphics card. Trained once, the best ones caught
-  nothing on Thursday and 99% on Friday. You cannot know which day you will get. A network of the same size
+  nothing on Thursday and 99% on Friday. You cannot know which day you will get. A deep network of the same size
   that *keeps* learning catches 99% on both days. With our idea it learns from a third of the traffic, in 40%
   less time, with as few mistakes. That is the one you just saw live."
 
@@ -203,27 +211,31 @@ the first step.
 We do. Both detectors on the Live page are deep networks of the same size: two hidden layers, 55,000 weights.
 One studied 2.1 million connections and stopped. Ours starts from nothing and keeps learning.
 
+**Is that really deep, with two layers?**
+It is a small one, but yes: more than one hidden layer. We also tried three layers with up to 512 units, and a
+network with a memory for what came before. Learned once, they missed Wednesday's new attacks just the same.
+
 **Does learning once never work?**
 It works when the next attack resembles an earlier one. We trained such a network on all earlier days of the
 recorded week, on an RTX 5050. It caught 0% of Thursday's attacks and 99% of Friday's.
 
 **Is ours a tree or a network?**
 What we designed decides *when* to learn, and it works with both. We first built it around a small tree, for a
-tiny device, and tested it against the rules of our paper. Then we put it into a network, because that makes
+tiny device, and tested it against the rules of our paper. Then we put it into a neural network, because that makes
 fewer mistakes: 745 a day against 2,005 on the recorded days, both told the right answers.
 
-**What does your idea bring to the network?**
+**What does your idea bring to the deep network?**
 After a mistake it learns from everything, until it has been right 2,000 times in a row. Then 1 block of
 connections in 20 is enough. (On the Live page it is 500 times. The rule is twice as many as it learned at the
 start.) On the two test days it learned from about a third of the traffic and needed
 18 µs per connection instead of 30. It made 745 mistakes a day, against 734 when it learns from everything.
 
-**Is the network really better on the Live page?**
+**Is the deep network really better than the tree on the Live page?**
 By itself, clearly: it called 10 of 13,485 ordinary visits attacks, the tree 249. With the person's answers the
-two are close, because most connections are recognised from the answers. The network is also about four times faster.
+two are close, because most connections are recognised from the answers. The deep network is also about four times faster.
 
 **Does it need a graphics card?**
-No. The card trained the network that learned once. Ours learns on one core of the processor while it watches.
+No. The card trained the one that learned once. Ours learns on one core of the processor while it watches.
 
 ### About the idea
 
