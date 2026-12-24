@@ -15,7 +15,9 @@
 
 </div>
 
-![Three detectors watch the same traffic. When a new attack begins, the one that stopped learning misses more than half of it; ours misses almost none.](docs/assets/demo.jpg)
+![Two detectors judge the same real traffic of one laptop. The deep network that learned once turns red when the attacks change; ours stays blue after asking a person.](docs/assets/live.jpg)
+
+*Real traffic on our laptop. Up: attacks caught. Down, red: attacks missed. Light blue: ours is asking a person. The first detector is a deep network that studied 2.1 million recorded connections and then stopped learning.*
 
 ## The idea
 
@@ -27,11 +29,39 @@ A small device, such as a router, sees every connection that enters a network. I
 | **Learn from everything**, all the time | Catches them, but needs more computing time than the device has |
 | **Ours: learn when it matters** | Little work on normal traffic, full work when something changes. Catches them, and fits |
 
+It also runs live. It reads the real traffic of a laptop, learns in less than a minute what is normal there, and when something appears that resembles nothing it knows, it asks a person one question and learns from the answer.
+
 Our review paper proposed five rules for detectors that must adapt on small devices, and left them untested. We tested them on 2.1 million recorded connections. They caught the attacks but were too slow, so we designed a controller that decides, connection by connection, how hard to work.
 
 ## Results
 
-Thursday and Friday of the recorded week, 909,633 connections. The controller was designed on Tuesday and Wednesday and run unchanged on these two days.
+### Live, on a laptop
+
+Three rounds of real traffic in a practice network inside the laptop, a million packets. Every round starts with a detector that knows nothing about this network.
+
+| Attack connections caught | Deep network, learned once | Ours, first time | Ours, second time |
+|---|--:|--:|--:|
+| Port scan | 100% | 75% | **100%** |
+| Password guessing | 0% | 70% | **92%** |
+| Request flood | 0% | 89% | **97%** |
+| Ordinary visits called an attack | 56 of 4,524 | **0 of 4,524** | |
+
+The first time includes the seconds until the person answered. It asked three questions a round. The second time every attack came from another address, and it asked nothing.
+
+### On another network, with nobody giving right answers
+
+The same detector on two whole days of a recorded research network (CIC-IDS2017), never told whether it was right, with a simulated person who answers its questions, about 12 an hour:
+
+| | Attacks caught | False alarms |
+|---|--:|--:|
+| Friday | **98.9%** | 0.05% |
+| Thursday | **53.7%** | 0.14% |
+
+Thursday failed because of one answer: "normal" about a small group waved a similar port scan through. The detector now asks again when something it was told is normal comes 20 times as often. With that rule it catches 91.1% on Thursday and 98.9% on Friday, but Thursday gave the idea, so that is no fair test of it any more. [Report](research_testbed/reports/live/report.md)
+
+### The controller, on the recorded week
+
+Thursday and Friday, 909,633 connections. The controller was designed on Tuesday and Wednesday and run unchanged on these two days. Here every detector is told the right answer after each guess.
 
 | Approach | Attacks caught | False alarms | Mistakes a day | Time per connection (limit: 100 µs) |
 |---|--:|--:|--:|--:|
@@ -40,16 +70,30 @@ Thursday and Friday of the recorded week, 909,633 connections. The controller wa
 | Rules from our review paper | 98.6% | 0.29% | 2,155 | 148 µs, 48% over |
 | **Ours** | **98.6%** | **0.25%** | **2,005** | **82 µs, inside** |
 
-The detector that learned once caught 99% of Friday's port scan, which resembled one it had learned, and 0.2% of Friday's DDoS, which was new.
-
 These times were measured on an Apple M1 laptop. Repeated on a Windows laptop, ours needed 44% less time than the paper's rules (45% on the first) and made the same number of mistakes.
+
+### Would a bigger model do better?
+
+Trained once on every earlier day on an RTX 5050, a deep network caught 0% of Thursday's attacks and 99% of Friday's; a random forest 0% and 98%. Learning once works only when the next attack resembles an earlier one.
+
+A deep network that **keeps learning** is better than our small tree, and our idea makes it cheaper. All three start each day from 1,000 connections; times are for one core of the Windows laptop, learning included.
+
+| | Mistakes a day | Time per connection |
+|---|--:|--:|
+| Ours, a small tree | 2,005 | 87 µs |
+| Deep network that keeps learning | 917 | 71 µs |
+| **The same network with our idea: it learns only when it matters** | **1,111** | **48 µs** |
+
+It learns from 34% of the traffic. The networks run in a compiled library and our tree in plain Python, so the times are not a verdict on the methods. [Report](research_testbed/reports/deep/report.md)
 
 **What this does not show**
 
-- No real device has run it. The time limit is our assumption, imposed in software on a laptop. Energy was not measured.
-- In these tests the detector is told the right answer straight after each guess. When the answer comes an hour late, learning almost stops working. Letting it ask a person about 40 to 58 connections a day brought most of it back, with a simulated person who is always right, and not yet combined with our controller.
-- One lab network, one week, recorded in 2017. The attacks were real tools; the normal traffic came from programs that imitate office users.
-- The learning methods are standard. What is new is the controller.
+- **No small device has run it.** The time limit is our assumption, imposed in software on a laptop. Energy was not measured.
+- **Live, it has watched only a practice network inside one laptop.** The connections are real, but programs play the visitors and we wrote the attacks. No college or company network has used it.
+- **The person was simulated** in every measurement. One wrong answer can cost a lot, as Thursday showed.
+- **Slow attacks** look like ordinary visitors, and very rare ones are mostly missed.
+- One recorded lab network, one week of 2017.
+- The learning methods are standard. What is ours is the controller, and the way the live detector asks and learns.
 
 Every number is in [research_testbed/reports](research_testbed/reports). The app reads its figures from the same files.
 
@@ -58,10 +102,10 @@ Every number is in [research_testbed/reports](research_testbed/reports). The app
 | Page | What it shows |
 |---|---|
 | **Home** | The idea, one picture and one table |
-| **Demo** | A new attack arriving, live on your computer in about a minute. A recording of a real run plays without the server or the dataset |
+| **Live** | The detector on this computer's own traffic. You launch safe attacks and answer its questions. Windows only; a recorded session plays anywhere |
 | **Results** | The comparison, why it can be trusted, and what it does not show |
-| **How it works** | The three levels of effort, and the words a listener may ask about |
-| **Advanced** | Tools for running your own tests, saved runs, reports and the technical reference |
+| **How it works** | The three levels of effort, how it learns when nobody gives it the right answer, and the words a listener may ask about |
+| **Advanced** | A replay of one recorded attack with three detectors side by side, tools for running your own tests, saved runs, reports and the technical reference |
 
 One colour rule holds everywhere: blue is ours, red is trouble, amber is a false alarm, grey is everything else.
 
@@ -78,6 +122,17 @@ flowchart LR
     API -- mp.Queue --> ENG["Engine worker<br/>one process per trial"]
     PS["Resource sampler<br/>psutil, outside the engine"] -.-> ENG
     ENG --> RES[("results/experiments/&lt;id&gt;<br/>plain files, no database")]
+```
+
+The Live page adds three processes, so that only one short file has administrator rights:
+
+```mermaid
+flowchart LR
+    NET["Practice network<br/>website · visitors · attacks<br/>127 addresses only"] -- "real packets" --> RD["reader.py<br/>administrator<br/>keeps sizes, times, addresses"]
+    RD -- "records, no content" --> DET["Detector process<br/>connections → judge → ask → learn"]
+    DET -- "state, 4 times a second" --> API["FastAPI server"]
+    API --> UI["Live page"]
+    UI -- "Yes, an attack / No" --> API --> DET
 ```
 
 - The **engine runs in its own process**, so the web server cannot distort its timings and the CPU/memory figures belong to the engine alone.
@@ -112,7 +167,7 @@ backend\.venv\Scripts\pip install -e "backend[dev]"
 cd frontend; npm.cmd install
 ```
 
-The network dataset is not in the repository. [data/README.md](data/README.md) says where to get it and how to prepare it (`scripts/prepare_cicids2017.py`). Without it, the demo plays its recording and every page except the testbed still works.
+The network dataset is not in the repository. [data/README.md](data/README.md) says where to get it and how to prepare it (`scripts/prepare_cicids2017.py`). Without it, the replay plays its recording and every page except the testbed still works.
 
 ## Shared controller comparison
 
@@ -145,6 +200,10 @@ cd frontend; npm.cmd run dev
 ```
 
 Then open <http://localhost:5173>.
+
+**The Live page** needs Windows. When you press *Start watching*, Windows asks whether Python may make changes: the detector reads network packets, and Windows allows that only to administrators. It reads the practice network inside the computer and nothing else. The design, and what went wrong on the way, is in [live_detector.md](research_testbed/research/live_detector.md).
+
+**The comparison with deep learning** needs an NVIDIA card and its own environment; see [research_testbed/deep/requirements.txt](research_testbed/deep/requirements.txt).
 
 ## Datasets
 
@@ -190,7 +249,7 @@ cd frontend && npx vitest run && npx tsc --noEmit
 
 ## Project status
 
-A research prototype. The detector, the controller, the measurements and the app are implemented and tested. The next steps are combining our controller with asking a person, a second network, and a run on a real small device (the kit is in [research_testbed/device](research_testbed/device), not yet used on one).
+A research prototype. The detector, the controller, the measurements and the app are implemented and tested. The next steps are a real network with its owner's permission, a run on a real small device (the kit is in [research_testbed/device](research_testbed/device), not yet used on one), and our controller on top of a deep network in the live detector.
 
 ## Limitations
 
